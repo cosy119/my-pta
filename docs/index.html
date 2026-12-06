@@ -2509,7 +2509,9 @@ async function kpLoad(force){
     (PROBLEMS || []).forEach(p => { byId[p.id] = p; });
     KP_DATA = {
       map,
-      coverage: null,
+      /* ★ 别写死 null：离线页脚那句「另有 N 道题没归到考点」原来只有连后端才出现，
+         因为导出包里没这项、前端也不读 —— 两边不一致。导出已带 coverage。 */
+      coverage: j.coverage || null,
       items: (j.items || []).map(k => {
         const ids = map[k.id] || [];
         const solved = kpSolvedCount(ids, byId);

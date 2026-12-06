@@ -257,11 +257,18 @@ def write_split(bank: dict, out_dir: Path) -> dict:
     kp_map: dict[str, list[int]] = {}
     for r in db.query("SELECT kp_id, problem_id FROM problem_kp ORDER BY kp_id, problem_id"):
         kp_map.setdefault(r["kp_id"], []).append(int(r["problem_id"]))
+    # 覆盖率也带上：在线由 /api/kp 的 coverage 给出，离线原来没有这一项，
+    # 于是页脚那句「另有 N 道题没归到考点」只有连后端才看得到 —— 两边不一致。
+    kp_all = db.query_one("SELECT COUNT(*) AS c FROM problems")["c"]
+    kp_unmapped = db.query_one(
+        "SELECT COUNT(*) AS c FROM problems p "
+        "WHERE NOT EXISTS (SELECT 1 FROM problem_kp k WHERE k.problem_id = p.id)")["c"]
     (bank_dir / "kp.json").write_text(dump({
         "asset_version": ver,
         "items": [{"id": r["id"], "subject": r["subject"], "name": r["name"], "sort": r["sort"]}
                   for r in kp_rows],
         "map": kp_map,
+        "coverage": {"total": int(kp_all), "unmapped": int(kp_unmapped)},
     }), encoding="utf-8")
 
     return {"version": ver, "subjects": subjects,

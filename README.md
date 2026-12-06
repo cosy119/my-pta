@@ -408,6 +408,7 @@ D:\Pythontools\Python\python.exe -X utf8 tools\httptest_split.py    &rem 18 项�
 D:\Pythontools\Python\python.exe -X utf8 tools\verify_bank.py       &rem 三线双实现对拍
 D:\Pythontools\Python\python.exe -X utf8 tools\httptest.py          &rem 18 项：HTTP（需服务已在跑）
 D:\Pythontools\Python\python.exe -X utf8 tools\reset_progress.py    &rem 清空记录（加 --yes 才真删）
+D:\Pythontools\Python\python.exe -X utf8 tools\purge_users.py       &rem 清空壳用户（不加 --apply 只报告）
 ```
 
 `selftest_sandbox` / `selftest_cpp` / `selftest_theory` / `smoke_cloud` /
@@ -428,8 +429,14 @@ node tools\ui_e2e_local_judge.mjs    &rem 真 Chrome 跑发布产物的判题全
 node tools\ui_e2e_editor.mjs         &rem ★ 真 Chrome 测智能编辑器（63 项，约 2 分钟）
 node tools\ui_e2e_notes.mjs          &rem ★ 真 Chrome 测笔记区（29 项，含 3 MB 搜索索引首次加载）
 node tools\ui_e2e_local_engines.mjs  &rem ★ 真 Chrome 测浏览器判题引擎的「下载被掐→重试恢复」（C/C++ 5 项；Python 2 项本机拦 .zip 时跳过）
+node tools\ui_e2e_kp.mjs             &rem ★ 真 Chrome 测考点层（76 考点 / 题序 / 进度回写，24 项）
+node tools\ui_e2e_exam.mjs           &rem ★ 真 Chrome 测组卷（抽题 / 交卷快照 / 历史 / 首页卡，32 项）
 node tools\verify_text_judge.mjs     &rem 前端判题器口径与后端对拍
 ```
+
+上面这些都要先 `set NODE_MODULES_DIR`（`puppeteer-core` / `jsdom` 所在目录）。
+嫌一条条敲麻烦就 `npm run e2e` —— 只跑默认集（考点 + 组卷，约 40 秒，应当全绿）；
+`npm run e2e -- --all` 会把历史套件一起跑（`ui_e2e_wrongbook` 有 3 项已知红，属旧债）。
 
 `ui_e2e_editor.mjs` 是本机唯一会**真的敲键盘**的测试：它用系统 Chrome 打开 `docs/` 静态站点，
 逐条验证缩进、括号配对、补全面板、Tab / Shift+Tab / `Esc`+`Tab`、切题草稿、C↔C++ 语言切换，
