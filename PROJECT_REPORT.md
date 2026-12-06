@@ -12,7 +12,7 @@
 
 - **仓库**：https://github.com/cosy119/my-pta （公开，main 分支）
 - **线上站点**：https://cosy119.github.io/my-pta/ （GitHub Pages，已上线）
-- **本地启动**：双击 `run.bat` → http://127.0.0.1:8765
+- **本地启动**：双击 `start.bat` → http://127.0.0.1:8765
 - **当前提交**：`2a7dba1`（本地与远程一致；CI ubuntu+windows 双 job）
 - **规模**：约 3.2 万行（含生成器与题库源码），26 个后端模块，16 个自检/测试脚本
 
@@ -22,7 +22,7 @@
 GitHub Pages（docs/ 静态前端，index.html + problems.json + judge_text.js）
         │  X-User-Token 请求头（跨源）
         ▼
-FastAPI + uvicorn 后端（本地 run.bat 或云端 PTA_CLOUD=1 + $PORT）
+FastAPI + uvicorn 后端（本地 start.bat 或云端 PTA_CLOUD=1 + $PORT）
         │  API 只入队 → 独立后台单线程（concurrency=1）
         ▼
 判题 worker：每个测试点独立子进程
@@ -106,7 +106,7 @@ SQLite（题库 204 + 测试点 532 + 提交记录 + 掌握度）
 
 ## 8. 部署状态与路线
 
-- **已完成**：Pages 静态站上线（含前端本地判题 + 隐藏测试点下发）；本地后端 `run.bat` 完整可用。
+- **已完成**：Pages 静态站上线（含前端本地判题 + 隐藏测试点下发）；本地后端 `start.bat` 完整可用。
 - **后端云端托管：用户尚未部署**。曾评估三条路：
   1. Render Starter $7/月 + Disk（进度可留）；
   2. Render 免费档（**不支持持久化 Disk**，进度留不住；15 分钟休眠）；

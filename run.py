@@ -1,20 +1,29 @@
 """本地 AI 出题 + 批改平台 —— 启动器。
 
-双击 run.bat 会调用本文件，做四件事：
+双击 start.bat 会调用本文件，做五件事：
 
 1. 先探测 127.0.0.1:8765 有没有人在监听
    - 有 → 说明服务已经在跑，**直接打开浏览器**，本窗口随即退出（不报错）
    - 没有 → 往下走
-2. 后台线程轮询 /api/health，服务一就绪就打开默认浏览器
+2. 检查当前解释器能不能 import fastapi/uvicorn —— 不行就探测整台机器
+   （PATH + 常见安装位置），换一个真有依赖的解释器重启自己；
+   选中的解释器缓存到 data/logs/python_choice.txt，下次秒选
 3. 前台跑 uvicorn（阻塞，关掉窗口 = 停服务，Ctrl+C 也可以）
-4. 任何启动失败都打印原因并等你按键，**不让窗口一闪而过**
+4. 后台线程轮询 /api/health，服务一就绪就打开默认浏览器
+5. 任何启动失败都打印原因并等你按键，**不让窗口一闪而过**
 
 日志同时写一份到 data/logs/server.log，方便出问题时回看。
+
+★ 这套「bat 只找任意 Python、由本文件挑选真正可用的解释器」的做法
+  仿照 github教程复现版 的 serve.py —— 解决 py 启动器指向已卸载/损坏
+  解释器（如 D:\\Pythonn）时 run.bat 卡死的问题。
 """
 from __future__ import annotations
 
+import glob
 import os
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -32,6 +41,14 @@ if str(ROOT) not in sys.path:
 
 LOG_DIR = ROOT / "data" / "logs"
 LOG_FILE = LOG_DIR / "server.log"
+
+# app 真正需要的依赖清单 —— 探测候选解释器时就按这个验
+DEPS_SNIPPET = "import fastapi, uvicorn, httpx, pydantic, yaml, dotenv, openai"
+
+# 手动逃生舱：探测全部落空时，把 python.exe 路径写在这里
+EXTRA: list[str] = [
+    # r"D:\Pythontools\Python\python.exe",
+]
 
 
 # --------------------------------------------------------------------------- #
@@ -94,6 +111,133 @@ def pause_if_interactive() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# 解释器探测（仿 github教程复现版 serve.py）
+# --------------------------------------------------------------------------- #
+def _add(seen: set[str], out: list[str], path: str | None) -> None:
+    """归一化一个候选 python.exe：存在、去重才收。"""
+    if not path:
+        return
+    p = os.path.expanduser(str(path))
+    if not p.lower().endswith(".exe"):
+        p += ".exe"
+    if not os.path.isfile(p):
+        return
+    key = os.path.normcase(os.path.abspath(p))
+    if key in seen:
+        return
+    seen.add(key)
+    out.append(os.path.abspath(p))
+
+
+def candidates() -> list[str]:
+    """这台机器上值得试的 python.exe，按可能性排序。"""
+    seen: set[str] = set()
+    out: list[str] = []
+
+    # 1. 当前正在跑的解释器
+    _add(seen, out, sys.executable)
+
+    # 2. PATH 上的每一个 python.exe
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        if folder:
+            _add(seen, out, os.path.join(folder, "python.exe"))
+
+    # 3. 常见安装位置（PATH 经常漏掉它们）
+    home = Path.home()
+    patterns = [
+        r"C:\Python3*\python.exe",
+        r"C:\Program Files\Python3*\python.exe",
+        r"C:\Program Files (x86)\Python3*\python.exe",
+        r"D:\Python3*\python.exe",
+        r"D:\*\Python\python.exe",
+        r"D:\python\python.exe",
+        r"E:\Python3*\python.exe",
+        r"E:\python\python.exe",
+        str(home / "AppData" / "Local" / "Programs" / "Python" / "Python3*" / "python.exe"),
+        str(home / "anaconda3" / "python.exe"),
+        str(home / "miniconda3" / "python.exe"),
+    ]
+    for pattern in patterns:
+        for found in sorted(glob.glob(pattern)):
+            _add(seen, out, found)
+
+    # 4. 手动逃生舱
+    for p in EXTRA:
+        _add(seen, out, p)
+
+    return out
+
+
+def has_deps(exe: str) -> bool:
+    """这个解释器能不能 import 全套依赖。"""
+    try:
+        r = subprocess.run(
+            [exe, "-c", DEPS_SNIPPET],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=60,
+        )
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def pick() -> tuple[str | None, list[str]]:
+    """挑一个真有依赖的解释器；结果缓存，下次直接用。"""
+    tried = candidates()
+
+    cache = LOG_DIR / "python_choice.txt"
+    if cache.is_file():
+        try:
+            cached = cache.read_text(encoding="utf-8").strip()
+        except Exception:
+            cached = ""
+        if cached and os.path.isfile(cached) and has_deps(cached):
+            say("[i] Using cached interpreter: %s" % cached)
+            return cached, tried
+
+    for exe in tried:
+        usable = has_deps(exe)
+        say("[probe] %s  %s" % ("has-deps " if usable else "no-deps  ", exe))
+        if usable:
+            try:
+                LOG_DIR.mkdir(parents=True, exist_ok=True)
+                cache.write_text(exe, encoding="utf-8")
+            except Exception:
+                pass
+            return exe, tried
+    return None, tried
+
+
+def relaunch_with(exe: str) -> int:
+    """用选中的解释器重启自己；本窗口继续拥有这个服务（关窗口即停）。"""
+    cmd = [exe, "-X", "utf8", str(Path(__file__).resolve())]
+    say("[i] Relaunching: %s" % " ".join(cmd))
+    say("")
+    try:
+        proc = subprocess.Popen(cmd, cwd=str(ROOT))
+    except Exception as e:  # noqa: BLE001
+        say("[ERROR] Could not start %s: %s" % (exe, e))
+        pause_if_interactive()
+        return 1
+    try:
+        return proc.wait()
+    except KeyboardInterrupt:
+        say("")
+        say("[i] Stopping ...")
+        try:
+            proc.terminate()
+            proc.wait(timeout=8)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        say("[i] Stopped.")
+        return 0
+
+
+# --------------------------------------------------------------------------- #
 # 主流程
 # --------------------------------------------------------------------------- #
 def main() -> int:
@@ -133,13 +277,32 @@ def main() -> int:
         pause_if_interactive()
         return 1
 
-    # ---- 2. 服务就绪后自动开浏览器（后台线程，不阻塞） ----
-    threading.Thread(target=open_browser_when_ready, daemon=True).start()
-
-    # ---- 3. 前台跑 uvicorn ----
+    # ---- 2. 前台跑 uvicorn（当前解释器缺依赖就换一个再跑） ----
+    # 浏览器要等「真正拥有服务的那个进程」来开：如果现在就挂线程，
+    # 换解释器重启后父子两个进程都会各开一个标签页。
     try:
         import uvicorn
         from app.main import app as fastapi_app
+    except ImportError:
+        # 当前解释器没有依赖 —— 挑一个真有的，用它重启自己
+        say("[!] This interpreter cannot import the app (%s)." % sys.executable)
+        exe, tried = pick()
+        if exe is None:
+            say("")
+            say("[ERROR] No Python on this machine can import the dependencies.")
+            say("        Checked:")
+            for p in tried:
+                say("          " + p)
+            say("")
+            say("        Fix: install them once, then run start.bat again")
+            say('          <python.exe> -m pip install -r requirements.txt')
+            say("        Or add your python.exe path to EXTRA in run.py.")
+            pause_if_interactive()
+            return 2
+        rc = relaunch_with(exe)
+        if rc == 0:
+            say("[i] Server stopped normally.")
+        return rc
     except Exception as e:  # noqa: BLE001
         say("[ERROR] Failed to import the application: %s: %s" % (type(e).__name__, e))
         import traceback
@@ -154,6 +317,10 @@ def main() -> int:
     say("[i] Keep this window open while you use the platform.")
     say("[i] Press Ctrl+C (or close the window) to stop.")
     say("")
+
+    # 服务就绪后自动开浏览器（后台线程，不阻塞）。放在这里：
+    # 走到这一步的进程才是真正拥有服务的进程。
+    threading.Thread(target=open_browser_when_ready, daemon=True).start()
 
     try:
         uvicorn.run(fastapi_app, host=HOST, port=PORT, log_level="info")

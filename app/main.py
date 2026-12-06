@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db, kp, seed
@@ -113,7 +113,9 @@ if WEB_DIR.exists():
 
 @app.get("/")
 def index():
-    return FileResponse(str(WEB_DIR / "index.html"))
+    # 静态资源（js/css）都挂在 /static/ 前缀下，而 index.html 里是相对引用 ——
+    # 直接在根路径返回 HTML 会让所有资源 404。跳到正式路径，保证一次到位。
+    return RedirectResponse(url="/static/index.html", status_code=307)
 
 
 @app.get("/api/health")

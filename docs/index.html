@@ -4004,7 +4004,7 @@ function renderButtons(){
   else if (casesPending) hint = '这道题的测试点有 '
       + ((Number(p.cases_bytes || 0) / 1048576).toFixed(1)) + ' MB，正在单独加载，完成后即可在本机判题';
   else if (theory)   hint = '离线模式：这道题在题库里没有测试点，只能手动标记';
-  else               hint = '离线模式：代码要真跑一遍，需要后端（本机 run.bat 也行）';
+  else               hint = '离线模式：代码要真跑一遍，需要后端（本机 start.bat 也行）';
   h += '<span class="hintline">' + hint + '</span>';
   row.innerHTML = h;
 }

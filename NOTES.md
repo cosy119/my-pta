@@ -17,7 +17,7 @@ SQLite（题库 + 提交记录 + 进度）
 ```
 
 - 仓库 <https://github.com/cosy119/my-pta>（公开，main）；Pages 源 = `main` / `/docs`。
-- 在线地址 <https://cosy119.github.io/my-pta/>；本地双击 `run.bat` → <http://127.0.0.1:8765>。
+- 在线地址 <https://cosy119.github.io/my-pta/>；本地双击 `start.bat` → <http://127.0.0.1:8765>。
 - `data/` **零文件被跟踪**（`.gitignore` 覆盖 `data/`、`__pycache__/`）。
 - ★ **Render 必须挂持久化 Disk 到 `/data`**，否则每次重新部署进度全丢。
 - 静态快照 `docs/problems.json` **不覆盖库里已有的题**（seed 只补新的）——改了题面记得重新导出。
@@ -208,7 +208,7 @@ Python 抛 `MemoryError` 并打印 traceback —— 最硬的证据，不需要�
 
   全程写 `data\logs\server.log`。**给用户的「一键启动」必须自己处理端口冲突并把界面送到眼前。**
 
-- `run.bat` 必须保持**非 ASCII 字节数 0**：
+- bat 文件（start.bat）必须保持**非 ASCII 字节数 0**：
   `[System.IO.File]::ReadAllBytes($f) | ? { $_ -gt 127 }` 计数要为 0。
 
 ### ★★ 云端那条启动分支：两个一部署就炸的 bug（2026-10-14 修）

@@ -15,7 +15,7 @@
 | 用法 | 适合 | 怎么做 |
 |---|---|---|
 | **直接打开网页** | 分享给别人，无需安装 | 打开上方网址；已发布题目均可在浏览器判 |
-| **本机跑** | 想用 GCC 后端或保存本机后端进度 | 按下方步骤安装后双击 `run.bat` |
+| **本机跑** | 想用 GCC 后端或保存本机后端进度 | 按下方步骤安装后双击 `start.bat` |
 | **部署后端** | 想让网页使用 GCC 后端与跨设备后端进度 | 见 **[DEPLOY.md](DEPLOY.md)** |
 
 网页可独立判理论题、Python 和 C/C++ 题；C/C++ 在浏览器内使用 Clang/WASI，GCC 判题仍需后端。
@@ -30,10 +30,10 @@
 git clone https://github.com/cosy119/my-pta.git
 cd my-pta
 py -3.13 -m pip install -r requirements.txt
-run.bat
+start.bat
 ```
 
-如果电脑没有 `py` 命令、但 `python --version` 显示 3.13，可将上面的安装命令改为 `python -m pip install -r requirements.txt`。`run.bat` 会自动选择可用的 Python 3.13；缺少解释器或依赖时会打印处理方法。数据结构题还需要安装 `gcc` 和 `g++`，并将它们加入 PATH（或在 `config/settings.toml` 的 `[compilers]` 中填写路径）。
+如果电脑没有 `py` 命令、但 `python --version` 显示 3.13，可将上面的安装命令改为 `python -m pip install -r requirements.txt`。`start.bat` 只需要随便一个 Python 就能启动：run.py 会探测整台机器、用真正装了依赖的解释器跑服务，并缓存选择结果。数据结构题还需要安装 `gcc` 和 `g++`，并将它们加入 PATH（或在 `config/settings.toml` 的 `[compilers]` 中填写路径）。
 
 第一次跑会自动做这些事（不用手动初始化）：
 
@@ -49,14 +49,14 @@ run.bat
 ## 快速开始
 
 ```
-双击 run.bat      ← 会自动帮你打开浏览器
+双击 start.bat    ← 会自动帮你打开浏览器
 ```
 
 或者命令行：
 
 ```bat
 cd /d E:\学习\001\pta
-run.bat
+start.bat
 ```
 
 **不用自己记网址** —— 服务一就绪，默认浏览器会自动打开 <http://127.0.0.1:8765>。
@@ -70,7 +70,7 @@ run.bat
 | 端口被**别的程序**占 | 明确报出来，给出 `netstat` / `taskkill` 命令和「改 `run.py` 顶部 PORT」两条出路，并停住等你按键 |
 | 依赖缺失 / 启动崩溃 | 打印完整 traceback + 装依赖提示，并停住等你按键（不会一闪而过） |
 
-**停止服务**：黑窗口里按 `Ctrl+C`；如果窗口已经关了、服务还在后台，双击 `stop.bat`（会找到占用 8765 的进程并杀掉）。
+**停止服务**：直接关掉黑窗口（或窗口里按 `Ctrl+C`）；如果窗口已经关了、服务还在后台，命令行运行 `start.bat stop`（会找到占用 8765 的进程并杀掉）。
 
 启动日志写在 `data/logs/server.log`，出问题先看它。
 
@@ -318,10 +318,9 @@ D:\Pythontools\Python\python.exe -X utf8 tools\verify_bank.py --quiet   &rem 只
 
 ```
 pta/
-├─ run.bat                 启动入口（纯 ASCII，只调用 run.py）
+├─ start.bat               启动/停止入口（纯 ASCII；无参数=启动，参数 stop=杀掉 8765）
 ├─ run.py                  启动器：端口探测 / 自动开浏览器 / 错误不闪退 / 写日志
 │                          ★ 见到 $PORT 或 $PTA_CLOUD 就走云端模式（绑 0.0.0.0，不开浏览器）
-├─ stop.bat                停止服务（杀掉占用 8765 的进程）
 ├─ DEPLOY.md               ★ 部署上网的完整步骤（Pages + 免费后端）
 ├─ Dockerfile              ★ 云端镜像（Render / Railway / Fly.io）
 ├─ render.yaml             ★ Render 一键配置（含持久化 Disk）
@@ -464,7 +463,7 @@ node tools\verify_text_judge.mjs     &rem 前端判题器口径与后端对拍
 ## 备份与迁移（你的记录不会丢）
 
 **先说清楚一件事：重启服务不会丢记录。**
-`run.bat` 启动时只做「建表（IF NOT EXISTS）+ 补列 + 灌题（按标题判重）」，
+`start.bat` 启动时只做「建表（IF NOT EXISTS）+ 补列 + 灌题（按标题判重）」，
 **没有任何删除操作**，提交记录一条都不会少。
 
 记录唯一会丢的情况是**手动执行**了清空命令：
