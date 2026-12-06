@@ -302,15 +302,43 @@ def list_kp(subject: str = "", uid: int = 0) -> list[dict]:
     return out
 
 
+_RANKS: dict | None = None
+
+
+def _ranks() -> dict:
+    """分节教学顺序（进程内缓存一次）。
+
+    ★ 不缓存会很难看：76 个考点页各查两次库算一遍，本地要好几秒。
+      题库在进程生命周期里是只读的（加题要重启服务），所以缓存不失效。
+    """
+    global _RANKS
+    if _RANKS is None:
+        from .section_order import ranks_from_db
+        _RANKS = ranks_from_db()
+    return _RANKS
+
+
 def problems_of(kp_id: str) -> list[dict]:
-    """某考点下的题目（按题库原本的行序，和题集列表一致）。"""
-    return db.query("""
-        SELECT p.id, p.title, p.subject, p.difficulty, p.tags, p.question_type
+    """某考点下的题目，顺序与题集页一致：分节教学路径 → 难度 → 录入序。
+
+    ★ 不能按 id 排：题号是各科自己的序号（DS-09 / DS-17），id 升序会让题号
+      看起来乱跳（09 排在 166 后面），用户以为漏了题。
+    """
+    from .section_order import rank_of
+
+    rows = db.query("""
+        SELECT p.id, p.title, p.subject, p.difficulty, p.tags, p.question_type,
+               p.source_section
         FROM problem_kp pk
         JOIN problems p ON p.id = pk.problem_id
         WHERE pk.kp_id = ?
-        ORDER BY p.line ASC, p.id ASC
     """, (kp_id,))
+    if not rows:
+        return []
+    ranks = _ranks()
+    rows.sort(key=lambda r: (rank_of(ranks, r["subject"], r["source_section"]),
+                             int(r["difficulty"] or 2), int(r["id"])))
+    return rows
 
 
 def unmapped_ratio(subject: str = "") -> dict:
