@@ -317,6 +317,28 @@ console.log('Chrome:', CHROME);
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-kp-'));
 
 const dbPath = path.join(ROOT, 'data', '_bank_test.db');
+
+/* 本机前端现在固定用后端默认账号 `local-default-user`（见 docs/index.html
+   的 ensureToken），所以「新用户」不再是「换个随机 token」，而是「这个账号没记录」。
+   测试库是跨套件复用的脏库，先把自己的历史清掉，否则「卡片进度显示 — 」这条
+   会拿上一轮 seed 出来的进度当新用户。 */
+function resetTestProgress(db) {
+  if (!fs.existsSync(db)) return;
+  const code = `
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+for t in ('mastery', 'submissions', 'exam_runs'):
+    try:
+        c.execute('DELETE FROM ' + t)
+    except sqlite3.OperationalError:
+        pass
+c.commit()
+print('test progress cleared')
+`;
+  const p = spawnSync(PY, ['-', db], { input: code, encoding: 'utf-8' });
+  if (p.status !== 0) console.warn('[warn] 清测试库进度失败：' + (p.stderr || p.stdout || '').slice(0, 300));
+}
+resetTestProgress(dbPath);
 const procs = [];
 const be = spawn(PY, ['-m', 'uvicorn', 'app.main:app',
   '--host', '127.0.0.1', '--port', String(LIVE_PORT), '--log-level', 'warning'], {

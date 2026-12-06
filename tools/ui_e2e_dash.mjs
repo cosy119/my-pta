@@ -161,7 +161,11 @@ async function runOnline(browser) {
   await page.goto(base + '/#/', { waitUntil: 'domcontentloaded' });
   await waitApp(page, null);
   const tok = await page.evaluate(() => localStorage.getItem('pta.userToken') || '');
-  ok('前端生成了合法通行证', /^[0-9a-f]{16,64}$/.test(tok), tok.slice(0, 12) + '…');
+  /* 本机（localhost）用的是后端默认账号 `local-default-user` —— 这是有意的：
+     这台机器的真实做题记录全挂在它名下，前端以前把它当非法值换成随机 hex，
+     等于每次开页面都换一个空账号。线上 Pages 仍必须是随机 hex。 */
+  ok('前端拿到了可用通行证（本机默认账号或随机 hex）',
+    /^[0-9a-f]{16,64}$/.test(tok) || tok === 'local-default-user', tok.slice(0, 12) + '…');
   console.log('  seed: ' + seed(path.join(ROOT, 'data', '_bank_test.db'), tok));
 
   /* seed 之后必须整页重载：只改 hash 不会重新拉 /api/catalog，
