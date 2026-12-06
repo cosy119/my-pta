@@ -21,3 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_mastery_user ON mastery(user_id);
 
 -- 复习排期：换设备后一次拉全量，「按人取」是唯一查询形态
 CREATE INDEX IF NOT EXISTS idx_rev_user ON review_states(user_id);
+
+-- 考点：按科目列考点、按考点取题目，是「考点页」仅有的两种查法
+CREATE INDEX IF NOT EXISTS idx_kp_subject ON kp(subject, sort);
+CREATE INDEX IF NOT EXISTS idx_probkp_kp ON problem_kp(kp_id, problem_id);

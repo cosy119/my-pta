@@ -249,7 +249,24 @@ def write_split(bank: dict, out_dir: Path) -> dict:
         part = {"subject": sub, "asset_version": ver, "items": items}
         (bank_dir / ("%s.json" % sub)).write_text(dump(part), encoding="utf-8")
 
+    # 考点层：离线页面（#/kp）要的映射。只有「考点名 + 题目 id」，约 40 KB。
+    # 放进 index.json 会让每次首屏都多背一份用不上的数据，只在点进考点页时才拉，
+    # 所以单独成文件。★ 库里还没有考点（老库、没跑过 rebuild）时写空表，
+    # 前端会走「暂无考点」分支，而不是拿一个 404 让它去猜。
+    kp_rows = list(db.query("SELECT id, subject, name, sort FROM kp ORDER BY subject, sort"))
+    kp_map: dict[str, list[int]] = {}
+    for r in db.query("SELECT kp_id, problem_id FROM problem_kp ORDER BY kp_id, problem_id"):
+        kp_map.setdefault(r["kp_id"], []).append(int(r["problem_id"]))
+    (bank_dir / "kp.json").write_text(dump({
+        "asset_version": ver,
+        "items": [{"id": r["id"], "subject": r["subject"], "name": r["name"], "sort": r["sort"]}
+                  for r in kp_rows],
+        "map": kp_map,
+    }), encoding="utf-8")
+
     return {"version": ver, "subjects": subjects,
+            "kp": len(kp_rows),
+            "kp_bytes": (bank_dir / "kp.json").stat().st_size,
             "index_bytes": (bank_dir / "index.json").stat().st_size,
             "cases_split": len(heavy),
             "cases_bytes": sum(heavy.values()),

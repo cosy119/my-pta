@@ -178,10 +178,10 @@ async function run() {
     const { dom, errors } = await newDom('offline');
     const doc = dom.window.document;
     const app = doc.getElementById('app');
-    check('离线时显示「离线浏览」提示条', !!doc.querySelector('.banner.warn'));
+    check('离线时显示「浏览器判题」提示条', !!doc.querySelector('.banner.modeNotice'));
     check('离线时右上角有「离线浏览」角标',
       doc.getElementById('offlineTag').style.display !== 'none');
-    check('题集广场渲染出 3 张科目卡片', doc.querySelectorAll('.card').length === 3,
+    check('题集广场渲染出 4 张科目卡片', doc.querySelectorAll('.card').length === 4,
       String(doc.querySelectorAll('.card').length));
     check('卡片里有进度条', doc.querySelectorAll('.card .bar').length >= 3);
     check('hero 里显示了总分', app.textContent.includes(String(BANK_SCORE)));
@@ -240,7 +240,10 @@ async function run() {
     check('单选题渲染成可点选项', app.querySelectorAll('.choice').length === mc.choices.length,
       String(app.querySelectorAll('.choice').length));
     check('单选题没有代码编辑器', !doc.getElementById('codeBox'));
-    dom.window.pickChoice(app.querySelectorAll('.choice')[1]);
+    /* 选中靠的是 input.checked（pickChoice 只是按它刷类名），所以要先把 input 勾上 */
+    const c1 = app.querySelectorAll('.choice')[1];
+    c1.querySelector('input').checked = true;
+    dom.window.pickChoice(c1);
     await sleep(40);
     check('点一下能选中选项', app.querySelectorAll('.choice.on').length === 1);
     dom.window.doSubmit();
@@ -286,14 +289,14 @@ async function run() {
     const { dom, errors } = await newDom('online');
     const doc = dom.window.document;
     const app = doc.getElementById('app');
-    check('在线时没有「离线浏览」提示条', !doc.querySelector('.banner.warn'));
+    check('在线时没有「浏览器判题」提示条', !doc.querySelector('.banner.modeNotice'));
     check('在线时角标隐藏', doc.getElementById('offlineTag').style.display === 'none');
     check('导航栏显示了总分 / 满分', doc.getElementById('navScore').textContent.includes(String(BANK_SCORE)),
       doc.getElementById('navScore').textContent.trim());
-    check('在线时题集广场也是 3 张卡片', doc.querySelectorAll('.card').length === 3,
+    check('在线时题集广场也是 4 张卡片', doc.querySelectorAll('.card').length === 4,
       String(doc.querySelectorAll('.card').length));
     check('三种科目的卡片名都对得上',
-      ['Python', '数据结构', 'Linux'].every(k => app.textContent.includes(k)));
+      ['Python', '数据结构', 'C++', 'Linux'].every(k => app.textContent.includes(k)));
 
     await goto(dom, '#/set/linux');
     const rows = app.querySelectorAll('table.ptable tbody tr');

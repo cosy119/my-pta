@@ -130,6 +130,14 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // 1.5) 考点映射：内容跟着题库走，但 URL 不一定带版本号（导出时才有），
+  //      所以不能 cache-first —— 否则题库加了题它还一直给旧映射。
+  //      体积只有十几 KB，走「秒开 + 后台校验」最合适。
+  if (/\/bank\/kp\.json$/.test(path)) {
+    event.respondWith(revalidate(req, BANK));
+    return;
+  }
+
   // 2) 科目包与拆分出来的测试点：URL 带 ?v=，可以当成永久有效
   if (/\/bank\/cases\/[^/]+\.json$/.test(path) || /\/bank\/[^/]+\.json$/.test(path)) {
     event.respondWith(cacheFirst(req, BANK));

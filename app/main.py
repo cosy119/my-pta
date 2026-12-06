@@ -12,7 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, seed
+from . import config, db, kp, seed
+from .api import kp as kp_api
 from .api import mastery, problems, reviews, submissions
 from .judge import sandbox
 from .judge.worker import get_worker
@@ -44,6 +45,10 @@ async def lifespan(app: FastAPI):
     added = seed.ensure()
     if added:
         log.info("写入 %d 道种子题", added)
+
+    kp_msg = kp.sync_if_needed()
+    if kp_msg:
+        log.info(kp_msg)
 
     typed = seed.sync_question_types()
     if typed:
@@ -99,6 +104,7 @@ app.include_router(problems.router)
 app.include_router(submissions.router)
 app.include_router(mastery.router)   # 收藏 / 错题本 / 备注 / 错因（mastery 的写通道）
 app.include_router(reviews.router)   # 复习排期（间隔复习落库，换设备不丢）
+app.include_router(kp_api.router)    # 考点视图（标签聚合层，只读）
 
 if WEB_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")

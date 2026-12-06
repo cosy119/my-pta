@@ -149,6 +149,35 @@ CREATE TABLE IF NOT EXISTS review_states (
   PRIMARY KEY (user_id, problem_id)
 );
 
+-- 考点层：把题库的自由标签收敛成「报得出名字」的知识点。
+-- 为什么单独三张表而不是直接查 problems.tags：
+--   标签是写题时随手打的，「变量」「第 12 讲」「技巧特训」同级混在一起，
+--   直接拿来做筛选项等于没有筛选。这一层是标签的**聚合视图**，
+--   规则在 app/kp.py，全量可重算（rebuild），不存任何人工标注。
+CREATE TABLE IF NOT EXISTS kp (
+  id      TEXT PRIMARY KEY,        -- 'py-types'，跨科目唯一
+  subject TEXT NOT NULL,           -- python / cpp / ds / linux
+  name    TEXT NOT NULL,           -- 考点显示名
+  sort    INTEGER DEFAULT 0        -- 本科目内的展示顺序（按课程推进顺序）
+);
+
+-- 标签归属：subject 一起进主键 —— 同名标签在不同科目可能归到不同考点
+-- （C++ 的「排序」与数据结构的「排序」不是一回事），不带科目就分不清。
+CREATE TABLE IF NOT EXISTS tag_kp (
+  subject TEXT NOT NULL,
+  tag     TEXT NOT NULL,
+  kp_id   TEXT NOT NULL,
+  PRIMARY KEY (subject, tag)
+);
+
+-- 题目归属：由 problems.tags + tag_kp 派生，重建时整表重写。
+-- ★ 冗余存一份是为了查询 —— 每次按考点筛题都去解析 tags JSON，1524 条太慢。
+CREATE TABLE IF NOT EXISTS problem_kp (
+  problem_id INTEGER NOT NULL,
+  kp_id      TEXT NOT NULL,
+  PRIMARY KEY (problem_id, kp_id)
+);
+
 -- AI 配置（可多套，一条 active）
 CREATE TABLE IF NOT EXISTS ai_config (
   id          INTEGER PRIMARY KEY,
