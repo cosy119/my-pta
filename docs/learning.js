@@ -229,7 +229,7 @@ const Learning = (() => {
  function compare(){const ids=[...document.querySelectorAll('#lRecords input:checked')].map(x=>Number(x.value));const items=localSubmissions();if(ids.length!==2||items[ids[0]].problem_id!==items[ids[1]].problem_id){toast('请选择同一道题的两次提交','err');return}document.getElementById('lCompare').innerHTML=diff(items[ids[1]].code,items[ids[0]].code)}
  if(state.session?.done&&!(state.history||[]).some(x=>x.id===String(state.session.started))){archive(state.session);save();}
  migrateReview();migrateTagsToMastery();
- const nav=document.createElement('a');nav.href='#/learn';nav.textContent='学习中心';document.getElementById('navWB').after(nav);
+ const nav=document.createElement('a');nav.href='#/learn';nav.innerHTML='<svg class="ic"><use href="#i-cap"/></svg>学习中心';document.getElementById('navWB').after(nav);
  const oldResult=renderResult;renderResult=function(r){record(r);oldResult(r);if(!session()?.exam){document.getElementById('resultBox')?.insertAdjacentHTML('beforeend','<p class="hintline">本轮已完成，下次回顾：'+(state.review[CUR.id]?.due||'明天')+'</p>');}if(CUR.line!=='text')for(const [i,c] of (r.cases||[]).entries()){if(c.expected!==undefined&&c.stdout!==undefined&&c.expected!==c.stdout)document.querySelectorAll('.caseBody')[i]?.insertAdjacentHTML('beforeend',diff(c.expected,c.stdout))}};
  const oldSequence=problemSequence;problemSequence=function(subject){const ss=session();if(ss&&SET.view==='p'&&ss.ids.includes(SET.id))return ss.ids.map(id=>PROBLEMS.find(p=>p.id===id)).filter(Boolean);return oldSequence(subject)};
  const oldWrong=wrongbookData;wrongbookData=async function(){return (await oldWrong()).map(x=>({...x,is_wrong:x.is_wrong||wrong(x)}))};

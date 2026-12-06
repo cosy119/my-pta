@@ -27,6 +27,7 @@ const ROOT = process.cwd();
 const DEFAULT = [
   { name: 'kp',   file: 'ui_e2e_kp.mjs',   desc: '考点层：卡片/筛选/题序/进度' },
   { name: 'exam', file: 'ui_e2e_exam.mjs', desc: '组卷：抽题/交卷快照/历史/首页卡' },
+  { name: 'dash', file: 'ui_e2e_dash.mjs', desc: '工作台：KPI/环形/雷达/柱图/离线兜底' },
 ];
 
 const LEGACY = [
