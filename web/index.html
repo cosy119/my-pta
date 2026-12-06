@@ -1321,15 +1321,47 @@ let SET = {};                 // hash 路由解析结果
 /* =========================================================================
    1. 身份与后端地址
    ========================================================================= */
+/* 本机服务（start.bat）与线上 Pages 的身份口径不一样：
+   后端 `app/users.py` 把「没有/非法 token」一律归到 `local-default-user`，
+   这台机器十几周以来的做题记录全挂在它名下。前端以前只认十六进制，
+   于是把这个老通行证当非法值、当场换一个新 hex —— 后端就按新 token 建号，
+   页面显示 0 分，看着像「进度没了」（数据其实一直在库里）。 */
+const LOCAL_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+const DEFAULT_TOKEN = 'local-default-user';
+
 function ensureToken(){
   let t = '';
   try { t = localStorage.getItem(LS.token) || ''; } catch(e){}
   if (/^[0-9a-f]{16,64}$/.test(t)) return t;
+  /* 只在 localhost 认这个值：Pages 上必须用随机 token，
+     否则所有人共用一个账号、进度互相串。 */
+  if (LOCAL_HOST){
+    try { localStorage.setItem(LS.token, DEFAULT_TOKEN); } catch(e){}
+    return DEFAULT_TOKEN;
+  }
   const a = new Uint8Array(16);
   (window.crypto || window.msCrypto).getRandomValues(a);
   t = Array.from(a).map(x => x.toString(16).padStart(2,'0')).join('');
   try { localStorage.setItem(LS.token, t); } catch(e){}
   return t;
+}
+
+/* 本机已经存了一个随机 token（旧版前端生成的空账号），但真正的记录在默认账号上 ——
+   这种情况自动接回来，别让用户自己去找。只在「我这个号一次提交都没有」时动手，
+   有进度就不动，避免覆盖用户后来真的在用的账号。 */
+async function adoptLegacyProgress(){
+  if (!LOCAL_HOST || TOKEN === DEFAULT_TOKEN) return;
+  try {
+    const mine = await api('/api/me');
+    if (Number(mine && mine.attempts) > 0) return;
+    const r = await fetch(apiBase() + '/api/me', { headers: { 'X-User-Token': DEFAULT_TOKEN } });
+    if (!r.ok) return;
+    const legacy = await r.json();
+    if (!(Number(legacy.attempts) > 0)) return;
+    localStorage.setItem(LS.token, DEFAULT_TOKEN);
+    TOKEN = DEFAULT_TOKEN;
+    toast('已接回本机历史进度：' + legacy.attempts + ' 次提交、' + legacy.accepted + ' 题通过', 'ok');
+  } catch(e){ /* 后端没起来就算了，离线本来就不走身份 */ }
 }
 
 function apiBase(){
@@ -2222,8 +2254,18 @@ async function retryBank(){
 }
 
 /* 让页面上的进度数字始终是本地的「最新真相」 */
-async function refreshAll(){
-  await loadProblems();      // 先题库、后目录（离线兜底要拿它聚合）
+async function refreshAll(opts){
+  /* ★ 判完一题会走这里（afterJudgeRefresh）。离线模式下题库是**静态快照**，
+     自己交一次题不会让题库变一分一秒，而 index.json 在 Pages 上是 0.5 MB
+     （gzip 后约 60 KB）—— 每判一题重拉一次，等于白烧流量，慢网下还会跟
+     判题本身抢带宽。进度数字来自本地 localStorage（bestOf/solvedOf），
+     不依赖题库快照，所以离线可以直接跳过。
+     在线模式仍要拉：面板数字走 `/api/problems` 里服务端算的 best_score。 */
+  if (opts && opts.bank === false && OFFLINE) {
+    applyLoadedParts();          // 已加载的科目包接回去，别丢题面
+  } else {
+    await loadProblems();
+  }
   await loadCatalog();
   await syncMasteryFromServer();   // 换浏览器/清了缓存时把收藏、备注、错因补回来
   if (typeof Learning !== 'undefined' && Learning.syncReviews) await Learning.syncReviews();   // 复习排期同理
@@ -4250,7 +4292,7 @@ function pollSubmission(sid){
 }
 
 async function afterJudgeRefresh(){
-  await refreshAll();
+  await refreshAll({ bank: false });   // 交题不会改题库，离线别重拉索引（见 refreshAll 注释）
   /* 同步当前题目里的进度指针 */
   if (CUR){
     const fresh = PROBLEMS.find(x => x.id === CUR.id);
@@ -5362,6 +5404,7 @@ function importProgress(ev){
    ========================================================================= */
 async function boot(isReload){
   TOKEN = ensureToken();
+  await adoptLegacyProgress();     // 本机老账号的记录要接回来（见函数注释）
   document.getElementById('navUser').textContent = nickname();
   wbBind();            // 错题本的交互委托（#app 一直存在，绑一次就够）
   wbRestoreState();    // 上次的筛选条件读回来
