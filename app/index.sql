@@ -25,3 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_rev_user ON review_states(user_id);
 -- 考点：按科目列考点、按考点取题目，是「考点页」仅有的两种查法
 CREATE INDEX IF NOT EXISTS idx_kp_subject ON kp(subject, sort);
 CREATE INDEX IF NOT EXISTS idx_probkp_kp ON problem_kp(kp_id, problem_id);
+
+-- 组卷：历史列表按人倒序取最近若干份；取卷时按 run_id 拿题目
+CREATE INDEX IF NOT EXISTS idx_exam_user ON exam_runs(user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_exam_items ON exam_items(run_id, seq);

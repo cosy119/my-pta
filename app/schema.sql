@@ -178,6 +178,32 @@ CREATE TABLE IF NOT EXISTS problem_kp (
   PRIMARY KEY (problem_id, kp_id)
 );
 
+-- 组卷：一次「抽题 → 作答 → 交卷」的记录。
+-- ★ 按 user_id 存：换设备、换浏览器都能翻回自己的考试历史。
+-- ★ 只存**选题结果**，不存用户答案 —— 答案本来就在 submissions 里，
+--   再存一份等于两处真相，迟早对不上。交卷时把当时的判定快照进 exam_items。
+CREATE TABLE IF NOT EXISTS exam_runs (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL DEFAULT 0,
+  title      TEXT NOT NULL DEFAULT '',
+  subject    TEXT NOT NULL DEFAULT '',    -- '' = 四科混抽
+  kp_id      TEXT NOT NULL DEFAULT '',    -- '' = 不限考点
+  difficulty INTEGER NOT NULL DEFAULT 0,  -- 0 = 不限难度
+  only_unsolved INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT '',
+  closed_at  TEXT NOT NULL DEFAULT ''     -- 交卷时间；空 = 还开着
+);
+
+-- 试卷上的题目。seq 是卷面顺序（抽题时定下，之后不再变）。
+CREATE TABLE IF NOT EXISTS exam_items (
+  run_id     INTEGER NOT NULL,
+  seq        INTEGER NOT NULL,
+  problem_id INTEGER NOT NULL,
+  verdict    TEXT NOT NULL DEFAULT '',    -- 交卷时的快照：AC / WA / '--'
+  score      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (run_id, seq)
+);
+
 -- AI 配置（可多套，一条 active）
 CREATE TABLE IF NOT EXISTS ai_config (
   id          INTEGER PRIMARY KEY,

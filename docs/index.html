@@ -1019,6 +1019,59 @@ button,input,select,textarea{font-family:inherit}button,a,input,select,summary{t
 .kpFoot{font-size:12.5px;color:var(--muted);margin-top:24px;line-height:1.9}
 .kpFoot .codeInline{font-size:12px}
 
+
+/* ---------- 组卷（#/exam / #/exam/<id>） ----------
+   一张卷子要能「一眼看清考什么、哪几道还没答」，所以：
+   - 筛选压成三行横向表单，改条件就地刷新「可抽 N 题」，不跳页、不重绘整页；
+   - 卷面每题一个折叠块：题号 / 状态 / 得分挤在标题行，作答区在下面展开。 */
+.exTop{margin:2px 0 0}
+.exTitle{font-size:22px;font-weight:600;margin:0;line-height:1.4}
+.exSub{font-size:12.5px;color:var(--muted);margin-top:7px;line-height:1.7}
+.exPanel{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);padding:15px 17px;margin:18px 0 26px}
+.exRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.exRow:last-child{margin-bottom:0}
+.exRowL{flex:0 0 56px;font-size:12.5px;color:var(--muted)}
+.exRow .sel{min-width:126px}
+.exChk{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text2);cursor:pointer}
+.exPool{font-size:12.5px;color:var(--muted)}
+.exPool b{color:var(--text);font-variant-numeric:tabular-nums}
+.exPool.empty b{color:var(--err)}
+.exGo{margin-left:auto}
+.exItem{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);margin-bottom:10px;overflow:hidden}
+.exItem>summary{display:flex;align-items:center;gap:11px;padding:11px 15px;cursor:pointer;list-style:none;flex-wrap:wrap}
+.exItem>summary::-webkit-details-marker{display:none}
+.exItem>summary:hover{background:var(--panel2)}
+.exNo{flex:0 0 24px;font:600 12px var(--mono);color:var(--muted)}
+.exName{flex:1 1 240px;font-size:14px;font-weight:500;line-height:1.6;min-width:0}
+.exPts{flex:0 0 auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.exBody{padding:2px 15px 15px;border-top:1px solid var(--border2)}
+.exStmt{margin:13px 0 14px;font-size:14px;line-height:1.85}
+.exStmt> :first-child{margin-top:0}
+.exStmt> :last-child{margin-bottom:0}
+.exAns{display:flex;flex-direction:column;gap:9px}
+.exTa{width:100%;min-height:76px;resize:vertical;font-size:14px;line-height:1.7;padding:10px 12px}
+.exFoot{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:13px}
+.exMsg{font-size:12.5px;color:var(--muted)}
+.exMsg.ok{color:var(--ok)}
+.exMsg.err{color:var(--err)}
+.exTable{width:100%;border-collapse:collapse;font-size:13px}
+.exTable th{text-align:left;font-size:11.5px;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border2)}
+.exTable td{padding:10px;border-bottom:1px solid var(--border2);vertical-align:middle}
+.exTable tr:last-child td{border-bottom:0}
+
+/* ---------- 首页三块聚合卡 ----------
+   放 hero 下面一条：今天做了多少 / 有几道该复习 / 哪个考点最弱。
+   三块都点得动（各自的「详情页」），所以整块是 <a>，不是 div。 */
+.homeCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 26px}
+.hcard{display:block;padding:14px 16px 15px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.hcard:hover{transform:translateY(-2px);border-color:var(--primary);text-decoration:none}
+.hcardT{font-size:12px;color:var(--muted);letter-spacing:.4px}
+.hcardN{font-size:23px;font-weight:600;line-height:1.35;margin-top:5px;font-variant-numeric:tabular-nums}
+.hcardN small{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+.hcardS{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+.hcardS .w{color:var(--err)}
+@media(max-width:760px){.homeCards{grid-template-columns:1fr}}
+
 </style>
 <link rel="stylesheet" href="mobile.css?v=20261023-1">
 <link rel="stylesheet" href="snippets.css?v=20261023-1">
@@ -1034,6 +1087,7 @@ button,input,select,textarea{font-family:inherit}button,a,input,select,summary{t
   <nav class="navlinks">
     <a href="#/" id="navHome">题集广场</a>
     <a href="#/kp" id="navKp">考点</a>
+    <a href="#/exam" id="navExam">组卷</a>
     <a href="#/wrongbook" id="navWB">错题本</a>
     <a href="#/notes" id="navNotes">笔记</a>
     <a href="#/subs" id="navSubs">我的提交</a>
@@ -2075,6 +2129,9 @@ function parseHash(){
      科目切换走页面内 tab（存 localStorage），不进 URL —— 考点 id 本身就是全库唯一的，
      URL 里再挂科目只会让同一个考点出现两种链接写法。 */
   if (parts[0] === 'kp') return parts[1] ? { view:'kpi', id: parts[1] } : { view:'kp' };
+  /* 组卷：`#/exam` 是出卷台 + 历史，`#/exam/<id>` 是一份卷子。
+     id 走数字，卷子 id 是自增主键，不存在非数字的情况。 */
+  if (parts[0] === 'exam') return parts[1] ? { view:'examOne', id: +parts[1] } : { view:'exam' };
   if (parts[0] === 'learn') return {view:'learn'};
   if (parts[0] === 'subs') return { view:'subs' };
   if (parts[0] === 'wrongbook') return { view:'wrongbook' };
@@ -2104,6 +2161,7 @@ function route(){
   app.classList.toggle('notesView', SET.view === 'notes' || SET.view === 'note');
   document.getElementById('navHome').className = SET.view === 'home' ? 'on' : '';
   document.getElementById('navKp').className = (SET.view === 'kp' || SET.view === 'kpi') ? 'on' : '';
+  document.getElementById('navExam').className = (SET.view === 'exam' || SET.view === 'examOne') ? 'on' : '';
   document.getElementById('navSubs').className = SET.view === 'subs' ? 'on' : '';
   document.getElementById('navWB').className = SET.view === 'wrongbook' ? 'on' : '';
   document.getElementById('navNotes').className =
@@ -2113,6 +2171,8 @@ function route(){
   if (SET.view === 'p')     return viewProblem(SET.id);
   if (SET.view === 'kp')  return viewKp();
   if (SET.view === 'kpi') return viewKpOne(SET.id);
+  if (SET.view === 'exam') return viewExam();
+  if (SET.view === 'examOne') return viewExamOne(SET.id);
   if (SET.view === 'learn') return Learning.home();
   if (SET.view === 'subs')  return viewSubmissions();
   if (SET.view === 'wrongbook') return viewWrongbook();
@@ -2194,6 +2254,9 @@ function viewHome(){
        +   '</div>'
        + '</div></div>';
 
+  /* 三块聚合卡（今天 / 待复习 / 最弱考点）：异步补进来，主内容不等它们 */
+  html += '<div class="homeCards" id="homeCards"></div>';
+
   html += '<h2 class="secTitle" id="courseList">题集 <span class="cnt">共 ' + subj.length + ' 个题集</span></h2>';
   if (!subj.length){
     /* 本地开发（file:// 或 localhost）才提示去跑导出脚本；
@@ -2211,6 +2274,7 @@ function viewHome(){
     html += '<div class="cards">' + subj.map(cardHtml).join('') + '</div>';
   }
   app.innerHTML = html;
+  homeCardsLoad();
 }
 
 function cardHtml(s){
@@ -2611,6 +2675,449 @@ async function viewKpOne(id){
     + items.map(rowHtml).join('') + '</tbody></table>';
 
   app.innerHTML = html;
+}
+
+
+/* =========================================================================
+   10.6 视图七：组卷（#/exam）与卷面（#/exam/<id>）
+
+   为什么值得单独一页
+   ----------------
+   题集页能按科目刷、考点页能按考点刷，但那都是「练」：自己选题时总会挑
+   刚看完的那一讲、会做的那一类。组卷把选择权交出去 —— 定范围、随机抽、
+   做完交卷看分，这才知道是真会还是刚巧记得。
+
+   ★ 卷子存在服务端（exam_runs / exam_items）按账号取：换设备还能翻回自己的
+     考试历史。分数是**交卷那一刻**的快照，之后自己又刷了一遍同一道题，
+     这次考试的分数不会跟着变（历史就该是死的）。
+   ★ 抽题按考点轮转（后端 _pick_balanced），20 题不会全砸在同一个考点上。
+   ★ 理论题（选择/判断/填空/简答）就在卷面上作答，走的是普通提交接口；
+     编程题给「去题目页作答」，交完按「刷新状态」把结果拉回来。
+   ========================================================================= */
+const EX_THEORY = ['single_choice', 'multiple_choice', 'true_false', 'fill_blank', 'short_answer'];
+let EX = { subject: '', kp: '', diff: 0, count: 10, unsolved: false };
+let EX_KPS = null;    // 考点清单（复用考点页那份缓存）
+let EX_RUN = null;    // 当前打开的卷子
+
+function exIsTheory(it){ return EX_THEORY.indexOf(it.question_type) >= 0; }
+
+/* 「后端不在」的两种表现：本地没配 API 地址时是 NO_BACKEND，
+   在静态站（GitHub Pages）上则是 /api/* 被当成普通路径 → 404。
+   两种都按「离线」说话，别把 HTTP 404 甩给用户看。 */
+function exNoBackend(e){
+  const m = String((e && e.message) || e || '');
+  return m === 'NO_BACKEND' || /HTTP\s*40[34]/.test(m);
+}
+
+function exKps(){
+  if (EX_KPS) return Promise.resolve(EX_KPS);
+  return kpLoad().then(d => { EX_KPS = (d && d.items) || []; return EX_KPS; })
+                  .catch(() => { EX_KPS = []; return EX_KPS; });
+}
+
+function exSubjSelect(){
+  const opts = [['', '全部科目'], ['python', 'Python'], ['cpp', 'C/C++'], ['ds', '数据结构'], ['linux', 'Linux']];
+  return opts.map(([v, l]) => '<option value="' + v + '"' + (EX.subject === v ? ' selected' : '') + '>'
+    + esc(l) + '</option>').join('');
+}
+
+function exKpSelect(){
+  const list = (EX_KPS || []).filter(k => !EX.subject || k.subject === EX.subject);
+  const bySubj = {};
+  list.forEach(k => { (bySubj[k.subject] = bySubj[k.subject] || []).push(k); });
+  let html = '<option value="">全部考点</option>';
+  Object.keys(bySubj)
+    .sort((a, b) => (SUBJECT_ORDER[a] === undefined ? 9 : SUBJECT_ORDER[a]) - (SUBJECT_ORDER[b] === undefined ? 9 : SUBJECT_ORDER[b]))
+    .forEach(sub => {
+      html += '<optgroup label="' + esc(WB_SUBJ_SHORT[sub] || sub) + '">'
+        + bySubj[sub].map(k => '<option value="' + escAttr(k.id) + '"'
+            + (EX.kp === k.id ? ' selected' : '') + '>' + esc(k.name)
+            + (k.total ? '（' + k.total + '）' : '') + '</option>').join('')
+        + '</optgroup>';
+    });
+  return html;
+}
+
+function exFormHtml(){
+  const diffs = ['不限', '1 星', '2 星', '3 星', '4 星', '5 星'];
+  return '<div class="exPanel">'
+    + '<div class="exRow"><span class="exRowL">范围</span>'
+    +   '<select class="sel" onchange="setEx(\'subject\', this.value)">' + exSubjSelect() + '</select>'
+    +   '<select class="sel" onchange="setEx(\'kp\', this.value)">' + exKpSelect() + '</select>'
+    + '</div>'
+    + '<div class="exRow"><span class="exRowL">难度</span>'
+    +   '<select class="sel" onchange="setEx(\'diff\', +this.value)">'
+    +   diffs.map((l, i) => '<option value="' + i + '"' + (EX.diff === i ? ' selected' : '') + '>' + l + '</option>').join('')
+    +   '</select>'
+    +   '<span class="exRowL" style="flex:0 0 auto;margin-left:4px">题量</span>'
+    +   '<select class="sel" onchange="setEx(\'count\', +this.value)">'
+    +   [5, 10, 15, 20, 30].map(n => '<option value="' + n + '"' + (EX.count === n ? ' selected' : '') + '>' + n + ' 题</option>').join('')
+    +   '</select>'
+    +   '<label class="exChk"><input type="checkbox"' + (EX.unsolved ? ' checked' : '')
+    +     ' onchange="setEx(\'unsolved\', this.checked)"> 只要没通过的</label>'
+    + '</div>'
+    + '<div class="exRow"><span class="exRowL"></span><span class="exPool" id="exPool">正在算可抽题数…</span>'
+    +   '<button class="btn exGo" id="exGo" onclick="exCreate()" disabled>生成试卷</button></div>'
+    + '</div>';
+}
+
+function setEx(k, v){
+  EX[k] = v;
+  /* 换科目就把考点清掉：留着上一个科目的考点去抽，后端会直接判「对不上」 */
+  if (k === 'subject') EX.kp = '';
+  const host = document.getElementById('exForm');
+  if (host) host.innerHTML = exFormHtml();
+  exRefreshPool();
+}
+
+async function exRefreshPool(){
+  const el = document.getElementById('exPool');
+  const go = document.getElementById('exGo');
+  if (!el) return;
+  el.textContent = '正在算可抽题数…';
+  el.className = 'exPool';
+  if (go) go.disabled = true;
+  try {
+    const q = '?subject=' + encodeURIComponent(EX.subject)
+      + '&kp=' + encodeURIComponent(EX.kp)
+      + '&difficulty=' + EX.diff
+      + '&only_unsolved=' + (EX.unsolved ? 'true' : 'false');
+    const d = await api('/api/exam/pool' + q);
+    const ok = d.count > 0;
+    el.innerHTML = ok
+      ? ('可抽 <b>' + d.count + '</b> 题' + (d.count < EX.count ? '，不够 ' + EX.count + ' 题就按实际数量出卷' : ''))
+      : '<b>0</b> 题 —— 这个条件抽不到，换个范围试试';
+    el.className = 'exPool' + (ok ? '' : ' empty');
+    if (go) go.disabled = !ok;
+  } catch(e){
+    el.textContent = exNoBackend(e)
+      ? '离线浏览中：组卷要连判题后端，本地跑服务或等线上后端可用再来'
+      : ('取可抽题数失败：' + e.message);
+    el.className = 'exPool empty';
+    if (go) go.disabled = true;
+  }
+}
+
+async function exCreate(){
+  const go = document.getElementById('exGo');
+  if (go){ go.disabled = true; go.textContent = '正在出卷…'; }
+  try {
+    const r = await api('/api/exam', { method: 'POST', body: {
+      subject: EX.subject, kp: EX.kp, difficulty: EX.diff,
+      count: EX.count, only_unsolved: EX.unsolved } });
+    location.hash = '#/exam/' + r.id;
+  } catch(e){
+    toast('出卷失败：' + e.message, 'err');
+    if (go){ go.disabled = false; go.textContent = '生成试卷'; }
+  }
+}
+
+function exHistHtml(items){
+  if (!items.length) return '<div class="empty">还没有试卷。上面定个范围，生成第一份。</div>';
+  return '<table class="exTable"><thead><tr><th>时间</th><th>试卷</th><th>题量</th><th>通过</th><th>得分</th><th>状态</th><th></th></tr></thead><tbody>'
+    + items.map(r =>
+        '<tr><td style="color:var(--muted);white-space:nowrap">' + esc(String(r.created_at || '').slice(5, 16)) + '</td>'
+      + '<td><a href="#/exam/' + r.id + '">' + esc(r.title) + '</a></td>'
+      + '<td>' + r.total + '</td>'
+      + '<td>' + r.ac + ' / ' + r.total + '</td>'
+      + '<td>' + r.score + ' 分</td>'
+      + '<td>' + (r.closed ? '<span class="pill">已交卷</span>' : '<span class="pill p-warn">进行中</span>') + '</td>'
+      + '<td style="text-align:right;white-space:nowrap">'
+      +   '<button class="btn sm ghost" onclick="exDelete(' + r.id + ')">删除</button></td></tr>').join('')
+    + '</tbody></table>';
+}
+
+async function viewExam(){
+  const version = routeVersion;
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="loading">正在准备组卷…</div>';
+  await exKps();
+  if (version !== routeVersion || SET.view !== 'exam') return;
+
+  let hist, histCount = 0;
+  try {
+    const d = await api('/api/exam');
+    if (version !== routeVersion || SET.view !== 'exam') return;
+    hist = exHistHtml(d.items || []);
+    histCount = (d.items || []).length;
+  } catch(e){
+    hist = '<div class="empty">' + (exNoBackend(e)
+      ? '离线浏览中：考试历史存在服务端，需要连上判题后端才能看。'
+      : '取考试历史失败：' + esc(e.message)) + '</div>';
+  }
+
+  app.innerHTML = crumb('组卷', '组卷')
+    + '<div class="exTop"><h2 class="exTitle">组卷</h2>'
+    + '<div class="exSub">定个范围，随机抽一份，做完交卷。分数按账号存在服务端，换设备也能翻回来。</div></div>'
+    + '<div id="exForm">' + exFormHtml() + '</div>'
+    + '<h2 class="secTitle">考试历史 <span class="cnt">'
+    + (histCount ? '按账号保存 · ' + histCount + ' 份' : '按账号保存') + '</span></h2>'
+    + '<div id="exHist">' + hist + '</div>';
+  exRefreshPool();
+}
+
+function exStatusHtml(it){
+  if (it.verdict === 'AC') return '<span class="pill p-ok" id="exSt' + it.id + '">已通过</span>';
+  if (it.verdict === 'WA') return '<span class="pill p-warn" id="exSt' + it.id + '">未通过</span>';
+  return '<span class="pill" id="exSt' + it.id + '">未做</span>';
+}
+
+function exAnswerHtml(it){
+  const qt = it.question_type;
+  if (qt === 'single_choice' || qt === 'multiple_choice' || qt === 'true_false'){
+    const multi = qt === 'multiple_choice';
+    return '<div class="choiceList">' + (it.choices || []).map((c, i) =>
+        '<label class="choice" data-i="' + i + '" data-v="' + escAttr(c) + '">'
+        + '<input class="choiceInput" type="' + (multi ? 'checkbox' : 'radio') + '" name="exq' + it.id
+        + '" onchange="exPick(this)">'
+        + '<span class="mark">' + String.fromCharCode(65 + i) + '</span>'
+        + '<span class="txt md">' + mdRender(c) + '</span></label>').join('')
+      + '</div>'
+      + (multi ? '<div class="hintline">可选多个选项；再点一次取消。</div>' : '');
+  }
+  if (qt === 'short_answer')
+    return '<textarea class="inp exTa" id="exIn' + it.id + '" placeholder="这一题需要写一段话，按要点分条写更稳"></textarea>';
+  return '<input class="inp" id="exIn' + it.id + '" placeholder="填答案" autocomplete="off" spellcheck="false">';
+}
+
+function exPick(input){
+  /* radio 要先把同组的选中态清掉：只靠 input.checked 的话，
+     视觉上上一项还留着 .on（那是我们自己加的类，浏览器不会帮我们擦） */
+  if (input.type === 'radio'){
+    document.querySelectorAll('input[name="' + input.name + '"]').forEach(x => {
+      if (x !== input) x.parentElement.classList.remove('on');
+    });
+  }
+  input.parentElement.classList.toggle('on', input.checked);
+}
+
+function exItemHtml(it){
+  const theory = exIsTheory(it);
+  const closed = !!(EX_RUN && EX_RUN.closed);
+  let body = '<div class="exStmt md">' + mdRender(it.statement_md || '') + '</div>';
+  if (theory && !closed) body += '<div class="exAns" data-ex="' + it.id + '">' + exAnswerHtml(it) + '</div>';
+  body += '<div class="exFoot">'
+    + (theory && !closed
+        ? '<button class="btn" onclick="exAnswer(' + it.id + ')">提交答案</button>'
+        : (closed ? '' : '<a class="btn" href="#/p/' + it.id + '">去题目页作答 →</a>'))
+    + '<a class="btn ghost" href="#/p/' + it.id + '">在题目页打开</a>'
+    + (closed ? '<span class="exMsg">这次考试已交卷，答案与分数都定住了；想看解析去题目页。</span>' : '')
+    + '<span class="exMsg" id="exMsg' + it.id + '"></span></div>';
+  /* 只有「还开着、又能直接作答」的题默认展开：交过卷的卷子全是复习用，
+     默认收起才看得清整份卷面考了什么。 */
+  return '<details class="exItem"' + ((theory && !closed) ? ' open' : '') + '><summary>'
+    + '<span class="exNo">' + String(it.seq).padStart(2, '0') + '</span>'
+    + '<span class="exName">' + esc(it.title) + '</span>'
+    + '<span class="tyTag ' + typeClass(it) + '">' + esc(problemType(it)) + '</span>'
+    + '<span class="exPts">' + stars(it.difficulty) + '</span>'
+    + exStatusHtml(it)
+    + '<span class="exPts" id="exSc' + it.id + '">' + it.score + ' / ' + it.total_score + '</span>'
+    + '</summary><div class="exBody">' + body + '</div></details>';
+}
+
+function exHeadStats(d){
+  return '<div class="setStats"><div><b>' + d.ac + '</b>通过</div>'
+    + '<div><b>' + d.done + '</b>已作答</div>'
+    + '<div><b>' + d.score + ' / ' + d.max_score + '</b>得分</div>'
+    + '<div><b>' + pct(d.score, d.max_score) + '%</b>完成度</div></div>'
+    + '<div class="setBarRow"><div class="bar"><i style="width:' + pct(d.score, d.max_score) + '%"></i></div></div>';
+}
+
+async function viewExamOne(id, opts){
+  const version = routeVersion;
+  const app = document.getElementById('app');
+  const keep = !!(opts && opts.keepScroll);
+  const y = window.scrollY;
+  if (!keep) app.innerHTML = '<div class="loading">正在打开试卷…</div>';
+
+  let d;
+  try { d = await api('/api/exam/' + id); }
+  catch(e){
+    app.innerHTML = '<div class="empty">打不开这份卷子：' + esc(e.message) + '<br><br>'
+      + '<a class="btn ghost" href="#/exam">← 回组卷</a></div>';
+    return;
+  }
+  if (version !== routeVersion || SET.view !== 'examOne') return;
+  EX_RUN = d;
+
+  const when = String(d.created_at || '').slice(0, 16);
+  let html = crumb('组卷', '组卷')
+    + '<div class="setHead"><div class="setTitleRow">'
+    +   '<span class="setTitle">' + esc(d.title) + '</span>'
+    +   '<span class="pill p-pri">' + d.total + ' 题</span>'
+    +   (d.subject ? '<span class="pill">' + esc(WB_SUBJ_SHORT[d.subject] || d.subject) + '</span>'
+                   : '<span class="pill">混合</span>')
+    +   (d.difficulty ? '<span class="pill">' + d.difficulty + ' 星</span>' : '')
+    +   (d.only_unsolved ? '<span class="pill">仅未通过</span>' : '')
+    +   '<span class="pill">' + esc(when) + '</span>'
+    + '</div>'
+    + '<div id="exStats">' + exHeadStats(d) + '</div></div>';
+
+  if (d.closed){
+    html += '<div class="banner modeNotice"><span class="grow">已交卷 · '
+      + esc(String(d.closed_at || '').slice(0, 16)) + ' 定分，之后自己再刷这些题不会改动这次的分数。</span>'
+      + '<a class="btn sm ghost" href="#/exam">回组卷</a></div>';
+  } else {
+    html += '<div class="btnrow" style="margin:0 0 14px">'
+      + '<button class="btn" onclick="exClose(' + d.id + ')">交卷</button>'
+      + '<button class="btn ghost" onclick="exRefreshRun()">刷新状态</button>'
+      + '<span class="hintline" style="display:inline;margin-left:6px">'
+      + '编程题在题目页提交，回来点一下刷新。</span></div>';
+  }
+
+  html += '<div id="exItems">' + d.items.map(exItemHtml).join('') + '</div>';
+  app.innerHTML = html;
+  if (keep) window.scrollTo(0, y);
+}
+
+/* 轮询一次提交，直到出结果（不依赖题目页那套 pollSubmission：
+   那个绑定在 SET.view==='p' 上，卷面里没法复用） */
+async function exPoll(sid){
+  for (let i = 0; i < 30; i++){
+    let s;
+    try { s = await api('/api/submissions/' + sid + '?with_cases=0'); }
+    catch(e){ return null; }
+    if (s && s.verdict !== 'pending' && s.verdict !== 'judging') return s;
+    await new Promise(r => setTimeout(r, 700));
+  }
+  return null;
+}
+
+async function exAnswer(pid){
+  const it = (EX_RUN && EX_RUN.items || []).find(x => x.id === pid);
+  if (!it) return;
+  const msg = document.getElementById('exMsg' + pid);
+  const qt = it.question_type;
+  let code = '';
+  if (qt === 'single_choice' || qt === 'multiple_choice' || qt === 'true_false'){
+    const sel = Array.from(document.querySelectorAll('[data-ex="' + pid + '"] .choice.on'));
+    if (!sel.length){ toast('先选一个选项', 'err'); return; }
+    if (qt === 'true_false') code = sel[0].getAttribute('data-v');
+    else {
+      const letters = sel.map(x => String.fromCharCode(65 + parseInt(x.getAttribute('data-i'), 10))).sort().join('');
+      code = qt === 'multiple_choice' ? letters : letters.slice(0, 1);
+    }
+  } else {
+    const box = document.getElementById('exIn' + pid);
+    code = box ? box.value : '';
+    if (!code.trim()){ toast('答案不能为空', 'err'); return; }
+  }
+  if (msg){ msg.className = 'exMsg'; msg.textContent = '正在判题…'; }
+  try {
+    const r = await api('/api/submissions', { method: 'POST', body: {
+      problem_id: pid, code: code, lang: 'text', interpreter: 'text' } });
+    const s = await exPoll(r.id);
+    if (!s){ if (msg){ msg.className = 'exMsg err'; msg.textContent = '判题超时了，去「我的提交」看结果'; } return; }
+    const ok = s.verdict === 'AC';
+    if (msg){
+      msg.className = 'exMsg ' + (ok ? 'ok' : 'err');
+      msg.textContent = ok
+        ? ('答对了，' + s.score + ' / ' + s.max_score + ' 分')
+        : (s.verdict === 'WA' ? '没答对，再想想（不扣分）' : ('判题返回 ' + s.verdict));
+    }
+    await exRefreshRun();
+  } catch(e){
+    if (msg){ msg.className = 'exMsg err'; msg.textContent = '提交失败：' + e.message; }
+  }
+}
+
+/* 只把状态/分数/统计原地换掉，不整页重绘：
+   重绘会把别的题里已经写了一半的答案冲掉，也会把折叠状态重置 */
+async function exRefreshRun(){
+  if (!EX_RUN) return;
+  let d;
+  try { d = await api('/api/exam/' + EX_RUN.id); } catch(e){ return; }
+  if (!EX_RUN || SET.view !== 'examOne') return;
+  EX_RUN = d;
+  d.items.forEach(it => {
+    const st = document.getElementById('exSt' + it.id);
+    if (st){
+      st.className = ('pill' + (it.verdict === 'AC' ? ' p-ok' : it.verdict === 'WA' ? ' p-warn' : ''));
+      st.textContent = it.verdict === 'AC' ? '已通过' : (it.verdict === 'WA' ? '未通过' : '未做');
+    }
+    const sc = document.getElementById('exSc' + it.id);
+    if (sc) sc.textContent = it.score + ' / ' + it.total_score;
+  });
+  const head = document.getElementById('exStats');
+  if (head) head.innerHTML = exHeadStats(d);
+}
+
+async function exClose(id){
+  if (!confirm('交卷后这次成绩就定下来了：之后自己再刷这些题，这次分数也不会变。确定交卷？')) return;
+  try {
+    await api('/api/exam/' + id + '/close', { method: 'POST' });
+    toast('已交卷', 'ok');
+    viewExamOne(id);
+  } catch(e){ toast('交卷失败：' + e.message, 'err'); }
+}
+
+async function exDelete(id){
+  if (!confirm('删除这次考试记录？卷子本身不会消失，只是这条历史没了。')) return;
+  try {
+    await api('/api/exam/' + id, { method: 'DELETE' });
+    toast('已删除', 'ok');
+    if (SET.view === 'examOne') location.hash = '#/exam'; else viewExam();
+  } catch(e){ toast('删除失败：' + e.message, 'err'); }
+}
+
+/* ---------------- 首页三块聚合卡 ----------------
+   今天做了多少 / 有几道该复习 / 哪个考点最弱。
+   ★ 三块都是异步补进去的：首页主内容不等它们（题库已经加载完就该看见题集卡），
+     接口慢或挂了就那一块不显示，不能让整页转圈。 */
+async function homeCardsLoad(){
+  const host = document.getElementById('homeCards');
+  if (!host) return;
+  const cards = [];
+
+  /* 1) 今天：走服务端按账号聚合，跨设备看到的是同一份 */
+  try {
+    const d = await api('/api/stats/daily?days=1');
+    const t = (d.items && d.items[0]) || { submissions: 0, accepted: 0, problems: 0 };
+    cards.push('<a class="hcard" href="#/learn/stats?days=7">'
+      + '<div class="hcardT">今天</div>'
+      + '<div class="hcardN">' + t.submissions + '<small>次提交</small></div>'
+      + '<div class="hcardS">' + (t.problems || 0) + ' 道题 · 答对 ' + (t.accepted || 0) + ' 次</div></a>');
+  } catch(e){ /* 离线时这一块不显示 */ }
+
+  /* 2) 待复习：本地排期（换设备时会由 syncReviews 拉回来） */
+  try {
+    const rv = ((typeof Learning !== 'undefined' && Learning.data()) || {}).review || {};
+    const today = new Date().toLocaleDateString('sv-SE');
+    let due = 0, overdue = 0;
+    Object.keys(rv).forEach(k => {
+      const dueDay = String(rv[k].due || '').slice(0, 10);
+      if (dueDay && dueDay <= today){ due++; if (dueDay < today) overdue++; }
+    });
+    cards.push('<a class="hcard" href="#/learn/calendar">'
+      + '<div class="hcardT">待复习</div>'
+      + '<div class="hcardN">' + due + '<small>道到期</small></div>'
+      + '<div class="hcardS">' + (overdue ? '<span class="w">' + overdue + ' 道已逾期</span>' : (due ? '都在今天' : '今天没有到期的题')) + '</div></a>');
+  } catch(e){}
+
+  /* 3) 最弱考点：只从「练过」的考点里挑。
+        ★ 一个新用户所有考点都是 0%，挑「0% 的数组与二维数组」当最弱是假信息 ——
+          那只是他还没开始，不是他弱。没练过任何考点时这一块改成「考点覆盖」。 */
+  try {
+    const data = await kpLoad();
+    const items = (data && data.items) || [];
+    const started = items.filter(k => k.solved > 0);
+    if (started.length){
+      const weak = started.slice().sort((a, b) => (a.pct - b.pct) || (b.total - a.total))[0];
+      cards.push('<a class="hcard" href="#/kp/' + escAttr(weak.id) + '">'
+        + '<div class="hcardT">最弱考点</div>'
+        + '<div class="hcardN">' + weak.pct + '%<small>' + esc(weak.name) + '</small></div>'
+        + '<div class="hcardS">已过 ' + weak.solved + ' / ' + weak.total + ' 题 · '
+        + esc(WB_SUBJ_SHORT[weak.subject] || weak.subject) + ' · 点开补一补</div></a>');
+    } else if (items.length){
+      cards.push('<a class="hcard" href="#/kp">'
+        + '<div class="hcardT">考点</div>'
+        + '<div class="hcardN">' + items.length + '<small>个考点</small></div>'
+        + '<div class="hcardS">按知识点看自己练到哪了</div></a>');
+    }
+  } catch(e){}
+
+  if (cards.length) host.innerHTML = cards.join('');
+  else host.style.display = 'none';
 }
 
 function crumb(label, hrefLabel){
@@ -4065,8 +4572,8 @@ async function loadNotesPage(slug){
   return await res.json();
 }
 
-const SUBJECT_LINE = { python:'py', ds:'ds', linux:'linux' };
-const LINE_SUBJECT = { py:'python', ds:'ds', linux:'linux' };
+const SUBJECT_LINE = { python:'py', cpp:'cpp', ds:'ds', linux:'linux' };
+const LINE_SUBJECT = { py:'python', cpp:'cpp', ds:'ds', linux:'linux' };
 
 function lectureNo(group){ const m = /^(\d+)/.exec(String(group||'')); return m ? m[1] : ''; }
 
