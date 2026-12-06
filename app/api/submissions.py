@@ -203,3 +203,64 @@ def stats(user: dict = Depends(current_user)):
         "pending": get_worker().pending(),
         "user": {"id": uid, "nickname": user.get("nickname") or ""},
     }
+
+
+@router.get("/stats/daily")
+def stats_daily(days: int = 7, user: dict = Depends(current_user)):
+    """按自然日聚合的练习曲线（学习周报用）。
+
+    ★ 服务端聚合，不再靠浏览器本地记录：
+      原来周报只统计「当前浏览器保留的提交」，换台电脑 / 清缓存就失真。
+      这里按 user_id 从 submissions 直接算，跨设备看到的是同一份。
+
+    ★ 日期取 `substr(created_at,1,10)`：created_at 写入时就是**本地时间**
+      字符串（见 db.now_iso），截前 10 位正好是本地自然日，不要转 UTC ——
+      转了会让晚上 8 点后的提交掉到前一天。
+
+    ★ 空白天也补齐（submissions=0）：前端画表格/折线时不用自己填洞。
+    """
+    import datetime as _dt
+
+    uid = int(user.get("id") or 0)
+    days = max(1, min(90, int(days or 7)))
+    today = _dt.date.today()
+    start = today - _dt.timedelta(days=days - 1)
+
+    rows = db.query("""
+        SELECT substr(created_at, 1, 10)               AS day,
+               COUNT(*)                                AS submissions,
+               SUM(CASE WHEN verdict='AC' THEN 1 ELSE 0 END) AS accepted,
+               COUNT(DISTINCT problem_id)              AS problems
+        FROM submissions
+        WHERE user_id = ?
+          AND created_at >= ?
+          AND COALESCE(created_at, '') <> ''
+        GROUP BY day
+        ORDER BY day ASC
+    """, (uid, start.isoformat())) if uid else []
+
+    got = {r["day"]: r for r in rows}
+    items = []
+    for i in range(days):
+        key = (start + _dt.timedelta(days=i)).isoformat()
+        r = got.get(key) or {}
+        items.append({
+            "date": key,
+            "submissions": int(r.get("submissions") or 0),
+            "accepted": int(r.get("accepted") or 0),
+            "problems": int(r.get("problems") or 0),
+        })
+
+    total = sum(x["submissions"] for x in items)
+    return {
+        "days": days,
+        "from": start.isoformat(),
+        "to": today.isoformat(),
+        "items": items,
+        "total": {
+            "submissions": total,
+            "accepted": sum(x["accepted"] for x in items),
+            "problems": sum(x["problems"] for x in items),
+            "active_days": sum(1 for x in items if x["submissions"]),
+        },
+    }

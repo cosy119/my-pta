@@ -1100,6 +1100,7 @@ const LS = {
   mastery:'pta.mastery',
   wbFilter: 'pta.wbFilter',
   wbSubject:'pta.wbSubject',
+  wbReason: 'pta.wbReason',
   problemSidebar: 'pta.problemSidebarCollapsed',
   problemSplit: 'pta.problemSplitRatio',
   /* Linux 线的题面里会出现「你的家目录」这种因人而异的东西。题库里统一写成
@@ -1203,6 +1204,8 @@ function nowStamp(){
    ========================================================================= */
 const NOTE_MAX = 2000;              // 与 app/api/mastery.py 的 NOTE_MAX 对齐
 const LEVEL_TXT = ['未评估', '需复习', '熟练'];
+/* 错因分类白名单：与 app/api/mastery.py 的 REASONS 同一套词，两边一起改 */
+const REASON_TXT = ['概念不清', '边界遗漏', '审题错误', '语法错误'];
 
 function masteryAll(){
   try { return JSON.parse(localStorage.getItem(LS.mastery) || '{}') || {}; } catch(e){ return {}; }
@@ -1258,6 +1261,13 @@ async function saveMastery(pid, patch){
     return null;
   }
   if ('is_starred' in body) body.is_starred = body.is_starred ? 1 : 0;
+  if ('reason' in body){
+    if (body.reason == null) body.reason = [];
+    if (!Array.isArray(body.reason)) body.reason = [body.reason];
+    body.reason = body.reason.map(x => String(x).trim()).filter(Boolean);
+    const bad = body.reason.filter(x => REASON_TXT.indexOf(x) < 0);
+    if (bad.length){ toast('错因只能是 ' + REASON_TXT.join(' / ') + '（收到「' + bad[0] + '」）', 'err'); return null; }
+  }
 
   const prev = Object.assign({}, masteryOf(pid));   // 400 时回滚用
   const revision = Date.now() + '-' + Math.random();
@@ -1272,10 +1282,12 @@ async function saveMastery(pid, patch){
   try {
     const pending = masteryOf(pid);
     const payload = {note:pending.note || '', level:pending.level || 0, is_starred:pending.is_starred ? 1 : 0};
+    /* 错因只在本地存过时才带上 —— 没存过就别发，否则会把服务端已有的错因清空 */
+    if (Array.isArray(pending.reason)) payload.reason = pending.reason;
     const r = await api('/api/mastery/' + pid, { method:'PATCH', body:payload });
     if (masteryOf(pid)._revision !== revision) return masteryOf(pid);
     const it = r && r.item;
-    applyMasteryLocal(pid, {...(it ? {is_starred:it.is_starred,level:it.level,note:it.note} : {}), _dirty:false});
+    applyMasteryLocal(pid, {...(it ? {is_starred:it.is_starred,level:it.level,note:it.note,reason:it.reason || []} : {}), _dirty:false});
     updateMasterySyncStatus();
     return it || body;
   } catch(e){
@@ -1312,6 +1324,16 @@ function levelOf(pid){
 function noteOf(pid){
   const m = masteryOf(pid);
   return typeof m.note === 'string' ? m.note : '';
+}
+/* 错因：服务端权威存在 mastery.reason，前端界面复用学习模块那排复选框（state.tags）。
+   两边都留一份 —— tag() 写完本地后调 pushReason() 推服务端；
+   syncMasteryFromServer() 拉到后调 Learning.applyReason() 回填界面。 */
+function reasonOf(pid){
+  const m = masteryOf(pid);
+  return Array.isArray(m.reason) ? m.reason : [];
+}
+async function pushReason(pid, arr){
+  return saveMastery(pid, { reason: Array.isArray(arr) ? arr : [] });
 }
 /* 点星星：本地立刻翻面，再异步同步（失败会 toast，但星星不弹回去） */
 async function toggleStar(pid, ev){
@@ -1355,16 +1377,28 @@ async function syncMasteryFromServer(){
   if (MASTERY_SYNCED || OFFLINE) { updateMasterySyncStatus(); return; }
   try {
     const r=await api('/api/mastery');
+    const reasonBacklog=[], seenPid=new Set();
     for(const it of r.items || []) {
       const pid=Number(it.id), current=masteryOf(pid);
+      seenPid.add(pid);
+      const remoteReason = Array.isArray(it.reason) ? it.reason : [];
       if (current._dirty || (Object.keys(current).length && current._dirty === undefined)) {
         const conflict=current.note && it.note && current.note !== it.note ? it.note : current._remoteNote;
         applyMasteryLocal(pid,{_dirty:true,...(conflict ? {_remoteNote:conflict} : {})});
-      } else applyMasteryLocal(pid,{is_starred:it.is_starred,level:it.level,note:it.note,_dirty:false});
+      } else applyMasteryLocal(pid,{is_starred:it.is_starred,level:it.level,note:it.note,reason:remoteReason,_dirty:false});
+      /* 错因：老数据只在 localStorage 里（上线前标的），服务端是空的 → 补推一次；
+         服务端有而界面还没显示 → 回填学习模块的复选框。 */
+      const localReason = Array.isArray(current.reason) ? current.reason : [];
+      if (!remoteReason.length && localReason.length) reasonBacklog.push([pid, localReason]);
+      else if (remoteReason.length && typeof Learning !== 'undefined' && Learning.applyReason) Learning.applyReason(pid, remoteReason);
     }
     for (const [pid,item] of Object.entries(masteryAll())) {
       if (item._dirty) await saveMastery(Number(pid),{note:item.note || '',level:item.level || 0,is_starred:item.is_starred ? 1 : 0});
+      /* 服务端**压根没这行**、本地却标了错因的（老数据第一次上线）→ 也补推 */
+      const arr = Array.isArray(item.reason) ? item.reason : [];
+      if (arr.length && !seenPid.has(Number(pid))) reasonBacklog.push([Number(pid), arr]);
     }
+    for (const [pid, arr] of reasonBacklog) await pushReason(pid, arr);
     MASTERY_SYNCED=!Object.values(masteryAll()).some(x=>x && x._dirty);
   } catch(e) { /* Keep local edits pending when the backend is unavailable. */ }
   updateMasterySyncStatus();
@@ -1998,7 +2032,8 @@ async function retryBank(){
 async function refreshAll(){
   await loadProblems();      // 先题库、后目录（离线兜底要拿它聚合）
   await loadCatalog();
-  await syncMasteryFromServer();   // 换浏览器/清了缓存时把收藏与备注补回来
+  await syncMasteryFromServer();   // 换浏览器/清了缓存时把收藏、备注、错因补回来
+  if (typeof Learning !== 'undefined' && Learning.syncReviews) await Learning.syncReviews();   // 复习排期同理
   renderNav();
 }
 
@@ -3356,6 +3391,7 @@ const WB_FILTERS = [
 ];
 let WB_FILTER = 'all';
 let WB_SUBJECT = 'all';
+let WB_REASON = 'all';       // 错因筛选：all / 概念不清 / 边界遗漏 / 审题错误 / 语法错误
 let WB_Q = '';
 const WB_SUBJ_ORDER = ['python', 'ds', 'linux'];
 const WB_SUBJ_SHORT = { python:'Python', ds:'数据结构', linux:'Linux' };
@@ -3363,9 +3399,11 @@ const WB_SUBJ_SHORT = { python:'Python', ds:'数据结构', linux:'Linux' };
 function wbState(key, val){
   if (key === 'filter') WB_FILTER = val;
   else if (key === 'subject') WB_SUBJECT = val;
+  else if (key === 'reason') WB_REASON = val;
   else if (key === 'q') WB_Q = val;
   try { localStorage.setItem(LS.wbFilter, WB_FILTER); } catch(e){}
   try { localStorage.setItem(LS.wbSubject, WB_SUBJECT); } catch(e){}
+  try { localStorage.setItem(LS.wbReason, WB_REASON); } catch(e){}
 }
 
 /* 归集：在线走接口，离线现算，最后统一叠上本地标注 */
@@ -3398,17 +3436,20 @@ async function wrongbookData(){
     if ('is_starred' in m) x.is_starred = m.is_starred ? 1 : 0;
     if ('level' in m) x.level = parseInt(m.level, 10) || 0;
     if ('note' in m) x.note = m.note || '';
+    if (Array.isArray(m.reason)) x.reason = m.reason;
+    if (!Array.isArray(x.reason)) x.reason = [];
     x.is_wrong = !!x.is_wrong;
     return x;
   });
 }
 
-function wbMatch(it, f, subj, q){
+function wbMatch(it, f, subj, q, reason){
   if (subj !== 'all' && (it.subject || 'python') !== subj) return false;
   if (f === 'wrong'   && !it.is_wrong) return false;
   if (f === 'starred' && !it.is_starred) return false;
   if (f === 'noted'   && !it.note) return false;
   if (f === 'solved'  && !it.solved) return false;
+  if (reason && reason !== 'all' && !(it.reason || []).includes(reason)) return false;
   if (q){
     const hay = (it.title + ' ' + (it.note || '') + ' ' + (it.source_section || '')).toLowerCase();
     if (hay.indexOf(q.toLowerCase()) < 0) return false;
@@ -3455,6 +3496,7 @@ function wbRow(it){
         + (it.attempts ? '<span>做过 ' + it.attempts + ' 次</span>' : '')
         + (vd ? '<span class="vd ' + vCls + '">' + esc(VERDICT_TXT[vd] || vd) + '</span>' : '')
         + (it.solved ? '<span style="color:var(--ok)">已满分</span>' : '')
+        + (it.reason || []).map(r => '<span class="tyTag" title="错因">' + esc(r) + '</span>').join('')
       + '</div>'
       + '<div class="wbNote' + (it.note ? '' : ' empty') + '" data-act="edit"'
         + ' title="点一下就能改">' + (it.note ? esc(it.note) : '＋ 写一句错因 / 下次注意什么') + '</div>'
@@ -3493,7 +3535,7 @@ async function viewWrongbook(opts){
     noted: all.filter(x => x.note).length,
     solved: all.filter(x => x.solved).length,
   };
-  const shown = all.filter(it => wbMatch(it, WB_FILTER, WB_SUBJECT, WB_Q));
+  const shown = all.filter(it => wbMatch(it, WB_FILTER, WB_SUBJECT, WB_Q, WB_REASON));
 
   const statCard = (k, n, lb, cls) =>
     '<div class="wbStat' + (WB_FILTER === k ? ' on' : '') + '" data-act="filter" data-k="' + k + '">'
@@ -3525,6 +3567,11 @@ async function viewWrongbook(opts){
       + '<option value="all"' + (WB_SUBJECT === 'all' ? ' selected' : '') + '>全部科目</option>'
       + WB_SUBJ_ORDER.map(s => '<option value="' + s + '"'
           + (WB_SUBJECT === s ? ' selected' : '') + '>' + WB_SUBJ_SHORT[s] + '</option>').join('')
+    + '</select>'
+    + '<select class="sel" id="wbReason" data-act="reason" title="按错因筛">'
+      + '<option value="all"' + (WB_REASON === 'all' ? ' selected' : '') + '>全部错因</option>'
+      + REASON_TXT.map(r => '<option value="' + escAttr(r) + '"'
+          + (WB_REASON === r ? ' selected' : '') + '>' + esc(r) + '</option>').join('')
     + '</select>'
     + '<input type="search" id="wbQ" placeholder="搜题目 / 搜你写的备注" value="' + escAttr(WB_Q) + '">'
     + '<button type="button" class="wbBtn primary" data-act="random"'
@@ -3637,7 +3684,7 @@ function wbBind(){
     }
     if (act === 'random'){
       const all = await wrongbookData();
-      const pool = all.filter(it => wbMatch(it, WB_FILTER, WB_SUBJECT, WB_Q));
+      const pool = all.filter(it => wbMatch(it, WB_FILTER, WB_SUBJECT, WB_Q, WB_REASON));
       if (!pool.length) return;
       const pick = pool[Math.floor(Math.random() * pool.length)];
       toast('来，第 ' + pick.id + ' 题：' + pick.title);
@@ -3674,6 +3721,7 @@ function wbBind(){
   });
   app.addEventListener('change', (ev) => {
     if (ev.target.id === 'wbSubj'){ wbState('subject', ev.target.value); viewWrongbook(); }
+    else if (ev.target.id === 'wbReason'){ wbState('reason', ev.target.value); viewWrongbook(); }
   });
   app.addEventListener('input', (ev) => {
     if (ev.target.id !== 'wbQ') return;
@@ -3696,6 +3744,8 @@ function wbRestoreState(){
     if (f && WB_FILTERS.some(x => x.k === f)) WB_FILTER = f;
     const s = localStorage.getItem(LS.wbSubject);
     if (s) WB_SUBJECT = s;
+    const r = localStorage.getItem(LS.wbReason);
+    if (r && (r === 'all' || REASON_TXT.indexOf(r) >= 0)) WB_REASON = r;
   } catch(e){}
 }
 
@@ -4249,6 +4299,7 @@ async function boot(isReload){
   await loadCatalog();
   /* 收藏/备注的本地副本要等 loadProblems 定下 OFFLINE 再决定要不要拉服务端 */
   await syncMasteryFromServer();
+  if (typeof Learning !== 'undefined' && Learning.syncReviews) await Learning.syncReviews();   // 复习排期同理
   renderNav();
   route();
   if (isReload) toast(OFFLINE ? '仍连不上后端，保持离线浏览' : '已连上后端', OFFLINE ? 'err' : 'ok');
@@ -4267,8 +4318,8 @@ document.addEventListener('keydown', e => {
 });
 
 </script>
-<script src="learning.js?v=20261023-lab1"></script>
-<script src="learning-tools.js?v=20261109b"></script>
+<script src="learning.js?v=20261206-p0"></script>
+<script src="learning-tools.js?v=20261206-p0"></script>
 <script src="mobile.js?v=20261023-2"></script>
 <script src="snippets.js?v=20261023-1"></script>
 <script src="lab.js?v=20261023-1"></script>

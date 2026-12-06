@@ -126,6 +126,26 @@ CREATE TABLE IF NOT EXISTS mastery (
   is_starred         INTEGER DEFAULT 0,
   level              INTEGER DEFAULT 0,     -- 0 未掌握 1 薄弱 2 熟练
   note               TEXT DEFAULT '',
+  -- 错因：JSON 数组字符串（["边界遗漏","审题错误"]），空串表示没标。
+  -- ★ 存 JSON 而不是逗号分隔：错因文案里将来若出现逗号，分隔符就撞了。
+  reason             TEXT DEFAULT '',
+  PRIMARY KEY (user_id, problem_id)
+);
+
+-- 间隔复习：**只是「下次哪天到期」的备份位**，调度算法仍在前端一处。
+-- 为什么要落库：进度在本机 localStorage，换浏览器/清缓存排期就归零，
+-- 而排期恰恰是最难凭记忆重建的东西（哪天该复习哪几题）。
+-- due 用本地自然日 'YYYY-MM-DD'，不用时间戳 —— 否则 23:50 做对的题
+-- 第二天 00:10 就「到期」，按日比较才是学习者心里的那个「明天」。
+CREATE TABLE IF NOT EXISTS review_states (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  problem_id INTEGER NOT NULL REFERENCES problems(id) ON DELETE CASCADE,
+  due        TEXT DEFAULT '',     -- 下次到期日 YYYY-MM-DD
+  days       INTEGER DEFAULT 1,   -- 当前间隔天数（前端翻倍/归 1 的产物）
+  wrong      INTEGER DEFAULT 0,   -- 最近一次是否答错
+  streak     INTEGER DEFAULT 0,   -- 连续答对次数
+  last       TEXT DEFAULT '',     -- 最近一次判定的时间（毫秒时间戳字符串）
+  res        TEXT DEFAULT '',     -- 最近一次判定结果 AC / WA / IE
   PRIMARY KEY (user_id, problem_id)
 );
 

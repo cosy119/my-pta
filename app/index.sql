@@ -18,3 +18,6 @@ CREATE INDEX IF NOT EXISTS idx_sub_user ON submissions(user_id, problem_id, crea
 CREATE INDEX IF NOT EXISTS idx_sc_sub ON submission_cases(submission_id, ord);
 
 CREATE INDEX IF NOT EXISTS idx_mastery_user ON mastery(user_id);
+
+-- 复习排期：换设备后一次拉全量，「按人取」是唯一查询形态
+CREATE INDEX IF NOT EXISTS idx_rev_user ON review_states(user_id);

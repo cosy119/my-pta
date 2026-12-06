@@ -149,6 +149,10 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("problems", "subject", "TEXT DEFAULT 'python'"),
     ("problems", "choices", "TEXT DEFAULT '[]'"),
     ("problems", "question_type", "TEXT NOT NULL DEFAULT ''"),
+    # ---- 复习闭环（2026-12-06）----
+    # 错因从「只存 localStorage」搬进库：一列 JSON 数组，搭 mastery 现成的同步通道，
+    # 不另开表 —— 它和 note/level 一样都是「人写的标注」，天然该在同一行。
+    ("mastery", "reason", "TEXT DEFAULT ''"),
 )
 
 

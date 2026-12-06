@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db, seed
-from .api import mastery, problems, submissions
+from .api import mastery, problems, reviews, submissions
 from .judge import sandbox
 from .judge.worker import get_worker
 
@@ -97,7 +97,8 @@ app.add_middleware(
 
 app.include_router(problems.router)
 app.include_router(submissions.router)
-app.include_router(mastery.router)   # 收藏 / 错题本 / 备注（mastery 的写通道）
+app.include_router(mastery.router)   # 收藏 / 错题本 / 备注 / 错因（mastery 的写通道）
+app.include_router(reviews.router)   # 复习排期（间隔复习落库，换设备不丢）
 
 if WEB_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")

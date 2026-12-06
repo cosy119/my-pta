@@ -25,7 +25,7 @@
  * ★ 不要 cache-first 缓存 index.html：那样改完部署，用户永远看不到新版本。
  */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = 'pta-shell-' + VERSION;
 const BANK = 'pta-bank-' + VERSION;
 

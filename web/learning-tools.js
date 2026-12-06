@@ -6,6 +6,8 @@ const LearnTools = (() => {
   const link=(text,path)=>'<a class="btn ghost" href="'+path+'">'+text+'</a>';
   const action=(text,call)=>'<button class="btn ghost" onclick="LearnTools.'+call+'">'+text+'</button>';
   const dateKey=d=>new Date(d).toLocaleDateString('sv-SE');
+  /* 排期一律用本地日期键（YYYY-MM-DD），与 Learning.due 的口径一致 */
+  const plusDays=n=>dateKey(Date.now()+n*86400000),todayKey=()=>dateKey(Date.now());
   const jobBusy=j=>['queued','running','polling'].includes(j.status);
   let serial=Promise.resolve(),importFile=null,importData=null;
   const inflight=new Set(),selected=new Map();let page=1,filtered=[];const tabId=sessionStorage.getItem('pta.tabId'),heartbeatKey='pta.jobHeartbeat.'+tabId;
@@ -27,11 +29,12 @@ const LearnTools = (() => {
       if(r.verdict==='IE'){job.status='failed';job.error=r.message||'评测环境失败，可重试';return;}
       job.status='done';job.verdict=r.verdict;job.finished=Date.now();
       s.review??={};const days=r.verdict==='AC'?Math.min(30,(s.review[j.pid]?.days||1)*2):1;
-      s.review[j.pid]={wrong:r.verdict!=='AC',days,due:Date.now()+days*86400000,at:Date.now()};
+      s.review[j.pid]={wrong:r.verdict!=='AC',days,due:dateKey(Date.now()+days*86400000),at:Date.now(),streak:r.verdict==='AC'?((s.review[j.pid]?.streak||0)+1):0,res:r.verdict};
       const result={verdict:r.verdict,score:r.score,max_score:r.max_score,cases:r.cases||[],message:r.message||'',answer:j.code,jobId:j.id};
       if(String(s.session?.started)===String(j.round))s.session.results[j.pid]=result;
       const archived=s.history?.find(x=>String(x.id)===String(j.round));if(archived)archived.results[j.pid]=result;
     });
+    if(Learning.pushReviews)Learning.pushReviews([j.pid]);
     refreshJobs();
   }
   function createJob(p,code,lang,round,mode){
@@ -121,24 +124,36 @@ const LearnTools = (() => {
       if(SET.view==='p'&&CUR?.id===p.id&&host.isConnected)host.innerHTML=html;
     }
   }
-  function stats(){
+  async function stats(){
     const days=Number(new URLSearchParams(location.hash.split('?')[1]||'').get('days'))===30?30:7,cutoff=Date.now()-days*86400000;
+    /* 每日曲线优先用后端 /api/stats/daily（按账号聚合，换设备/清缓存不丢）；
+       后端不可用时才回落「本浏览器保留的提交」。 */
+    let remote=null;
+    if(!OFFLINE&&typeof api==='function'){try{remote=await api('/api/stats/daily?days='+days);}catch(e){}}
     const rows=localSubmissions().filter(x=>Date.parse(x.created_at)>=cutoff&&!['IE','pending','judging'].includes(x.verdict)),unique=new Set(rows.map(x=>x.problem_id)),correct=rows.filter(x=>x.verdict==='AC').length;
+    const remoteTotal=remote&&remote.total?remote.total:null;
+    const total={submissions:remoteTotal?remoteTotal.submissions:rows.length,
+                 accepted:remoteTotal?remoteTotal.accepted:correct,
+                 problems:remoteTotal?remoteTotal.problems:unique.size,
+                 active:remoteTotal?remoteTotal.active_days:null};
     const groups={};for(const r of rows){const p=PROBLEMS.find(p=>p.id===r.problem_id),k=p?.subject||'其他';const g=groups[k]??={attempts:0,ac:0};g.attempts++;if(r.verdict==='AC')g.ac++;}
     const types={};for(const r of rows){const problem=PROBLEMS.find(p=>p.id===r.problem_id);const key=problem?problemType(problem):'未知题型';const group=types[key]??={attempts:0,ac:0};group.attempts++;if(r.verdict==='AC')group.ac++;}
     const repeated=Object.entries(rows.filter(x=>x.verdict!=='AC').reduce((m,r)=>(m[r.problem_id]=(m[r.problem_id]||0)+1,m),{})).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]);
-    const daily=Array.from({length:days},(_,i)=>{const key=dateKey(Date.now()-(days-1-i)*86400000),a=rows.filter(r=>dateKey(r.created_at)===key);return '<tr><td>'+key+'</td><td>'+a.length+'</td><td>'+a.filter(r=>r.verdict==='AC').length+'</td><td>'+new Set(a.map(r=>r.problem_id)).size+'</td></tr>';}).join('');
-    shell('学习周报与薄弱分析','<div class="btnrow">'+link('近7天','#/learn/stats?days=7')+link('近30天','#/learn/stats?days=30')+'</div><div class="toolMetrics"><p><b>'+rows.length+'</b> 次有效提交</p><p><b>'+unique.size+'</b> 道练习题</p><p><b>'+(rows.length?Math.round(correct/rows.length*100)+'%':'—')+'</b> 作答正确率</p></div><p class="hintline">仅统计当前浏览器保留的提交记录，每次提交计一次；环境失败不计入正确率，不以历史最高分代替最近表现。</p><h2>科目分布</h2>'+(Object.keys(groups).length?Object.entries(groups).map(([k,g])=>'<p>'+E(Learning.subjectName(k))+' · '+g.attempts+'次 · '+Math.round(g.ac/g.attempts*100)+'%正确</p>').join(''):'<p class="hintline">还没有有效提交，<a href="#/learn">开始一组练习</a>后查看科目分布。</p>')+'<h2>题型分布</h2>'+(Object.keys(types).length?Object.entries(types).map(([key,g])=>'<p>'+E(key)+' · '+g.attempts+'次 · '+Math.round(g.ac/g.attempts*100)+'%正确</p>').join(''):'<p class="hintline">完成练习后，这里会展示各题型的作答表现。</p>')+'<h2>反复出错的题</h2>'+(repeated.map(([id,n])=>'<p><a href="#/p/'+id+'">'+E(title(id))+'</a> · '+n+'次未通过</p>').join('')||'<p>当前时间范围内没有重复错题。</p>')+'<h2>每日练习</h2><table class="ptable"><thead><tr><th>日期</th><th>提交</th><th>答对</th><th>题数</th></tr></thead><tbody>'+daily+'</tbody></table>');
+    const daily=remote&&Array.isArray(remote.items)&&remote.items.length
+      ?remote.items.map(x=>'<tr><td>'+E(x.date)+'</td><td>'+x.submissions+'</td><td>'+x.accepted+'</td><td>'+x.problems+'</td></tr>').join('')
+      :Array.from({length:days},(_,i)=>{const key=dateKey(Date.now()-(days-1-i)*86400000),a=rows.filter(r=>dateKey(r.created_at)===key);return '<tr><td>'+key+'</td><td>'+a.length+'</td><td>'+a.filter(r=>r.verdict==='AC').length+'</td><td>'+new Set(a.map(r=>r.problem_id)).size+'</td></tr>';}).join('');
+    const scope=remote?'数据按账号在后端聚合，换设备或清缓存都不会丢':'后端未连接，仅统计当前浏览器保留的提交记录';
+    shell('学习周报与薄弱分析','<div class="btnrow">'+link('近7天','#/learn/stats?days=7')+link('近30天','#/learn/stats?days=30')+'</div><div class="toolMetrics"><p><b>'+total.submissions+'</b> 次有效提交</p><p><b>'+total.problems+'</b> 道练习题</p><p><b>'+(total.submissions?Math.round(total.accepted/total.submissions*100)+'%':'—')+'</b> 作答正确率</p>'+(total.active!==null?'<p><b>'+total.active+'</b> 天有练习</p>':'')+'</div><p class="hintline">'+scope+'，每次提交计一次；环境失败不计入正确率，不以历史最高分代替最近表现。科目与题型分布读的是本机保留的提交明细。</p><h2>科目分布</h2>'+(Object.keys(groups).length?Object.entries(groups).map(([k,g])=>'<p>'+E(Learning.subjectName(k))+' · '+g.attempts+'次 · '+Math.round(g.ac/g.attempts*100)+'%正确</p>').join(''):'<p class="hintline">还没有有效提交，<a href="#/learn">开始一组练习</a>后查看科目分布。</p>')+'<h2>题型分布</h2>'+(Object.keys(types).length?Object.entries(types).map(([key,g])=>'<p>'+E(key)+' · '+g.attempts+'次 · '+Math.round(g.ac/g.attempts*100)+'%正确</p>').join(''):'<p class="hintline">完成练习后，这里会展示各题型的作答表现。</p>')+'<h2>反复出错的题</h2>'+(repeated.map(([id,n])=>'<p><a href="#/p/'+id+'">'+E(title(id))+'</a> · '+n+'次未通过</p>').join('')||'<p>当前时间范围内没有重复错题。</p>')+'<h2>每日练习</h2><table class="ptable"><thead><tr><th>日期</th><th>提交</th><th>答对</th><th>题数</th></tr></thead><tbody>'+daily+'</tbody></table>');
   }
   function calendar(){
-    const limit=data().plan?.dailyLimit||20,today=dateKey(Date.now()),groups={};for(let i=0;i<7;i++)groups[dateKey(Date.now()+i*86400000)]=[];
-    for(const p of PROBLEMS){const r=data().review?.[p.id];const k=r?dateKey(r.due):Learning.due(p)?today:'';if(k&&k<=today)groups[today].push(p);else if(groups[k])groups[k].push(p);}
+    const limit=data().plan?.dailyLimit||20,today=todayKey(),groups={};for(let i=0;i<14;i++)groups[dateKey(Date.now()+i*86400000)]=[];
+    for(const p of PROBLEMS){const r=data().review?.[p.id];const k=r?(String(r.due||'').slice(0,10)||today):(Learning.due(p)?today:'');if(k&&k<=today)groups[today].push(p);else if(groups[k])groups[k].push(p);}
     const completed=Object.values(data().review||{}).filter(r=>r.at&&dateKey(r.at)===today).length;
-    shell('复习日历','<p>今天已复习 '+completed+' 题 / 每日目标 '+limit+' 题，可继续加练。</p><label>每日目标（也是单轮上限） <input id="dailyLimit" type="number" min="1" max="100" value="'+limit+'"></label>'+action('保存安排','savePlan()')+'<p class="hintline">今天含已逾期题；每轮按设定数量分批练习，不改变最高成绩。</p>'+Object.entries(groups).map(([day,ps])=>'<section><h2>'+day+' · '+ps.length+'题</h2>'+ps.slice(0,100).map(p=>'<div class="calendarRow"><a href="#/p/'+p.id+'">'+E(p.title)+'</a>'+action((data().review?.[p.id]?.due||0)>Date.now()?'延后一天':'明天再看','snooze('+p.id+')')+action('已掌握，30天后','mastered('+p.id+')')+'</div>').join('')+(ps.length>100?'<p>前100题已展示，可通过今日复习分批完成。</p>':'')+'</section>').join(''));
+    shell('复习日历','<p>今天已复习 '+completed+' 题 / 每日目标 '+limit+' 题，可继续加练。</p><label>每日目标（也是单轮上限） <input id="dailyLimit" type="number" min="1" max="100" value="'+limit+'"></label>'+action('保存安排','savePlan()')+'<p class="hintline">今天含已逾期题；每轮按设定数量分批练习，不改变最高成绩。</p>'+Object.entries(groups).map(([day,ps])=>'<section><h2>'+day+' · '+ps.length+'题</h2>'+ps.slice(0,100).map(p=>'<div class="calendarRow"><a href="#/p/'+p.id+'">'+E(p.title)+'</a>'+action(String(data().review?.[p.id]?.due||'')>today?'延后一天':'明天再看','snooze('+p.id+')')+action('已掌握，30天后','mastered('+p.id+')')+'</div>').join('')+(ps.length>100?'<p>前100题已展示，可通过今日复习分批完成。</p>':'')+'</section>').join(''));
   }
   function savePlan(){const value=Math.min(100,Math.max(1,Number(document.getElementById('dailyLimit').value)||20));update(s=>s.plan={...s.plan,dailyLimit:value});toast('每轮复习题量已保存','ok');}
-  function snooze(id){update(s=>{s.review??={};s.review[id]={...s.review[id],due:Math.max(Date.now(),s.review[id]?.due||0)+86400000};});calendar();}
-  function mastered(id){saveMastery(id,{level:2});update(s=>{s.review??={};s.review[id]={...s.review[id],wrong:false,days:30,due:Date.now()+30*86400000};});calendar();}
+  function snooze(id){update(s=>{s.review??={};const cur=s.review[id]||{},curDue=String(cur.due||'').slice(0,10),base=(curDue&&curDue>todayKey())?dateKey(curDue+'T00:00:00'):dateKey(Date.now());s.review[id]={...cur,due:dateKey(new Date(base).getTime()+86400000),at:Date.now()};});if(Learning.pushReviews)Learning.pushReviews([id]);calendar();}
+  function mastered(id){saveMastery(id,{level:2});update(s=>{s.review??={};s.review[id]={...s.review[id],wrong:false,days:30,due:plusDays(30),at:Date.now()};});if(Learning.pushReviews)Learning.pushReviews([id]);calendar();}
   function submissionKey(x){return JSON.stringify([x.problem_id,x.created_at,x.code,x.verdict]);}
   function submissions(){
     page=1;selected.clear();shell('提交记录与对比','<div class="learnFields"><label>题目<input id="lsQuery" placeholder="题号或标题"></label><label>结果<select id="lsVerdict"><option value="">全部</option>'+[...new Set(localSubmissions().map(x=>x.verdict))].map(v=>'<option value="'+E(v)+'">'+E(label(v))+'</option>').join('')+'</select></label><label>日期<input id="lsDate" type="date"></label></div><div class="btnrow">'+action('对比选中的两次提交','compare()')+action('清空选择','clearSelection()')+'<span id="selectedCount" role="status"></span></div><div id="lCompare"></div><div id="historyCount" role="status"></div><div id="lRecords"></div><div id="historyPager" class="btnrow"></div><details><summary>后端最近记录</summary><div id="remoteHistory"></div></details>');
