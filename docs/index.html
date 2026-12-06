@@ -2222,8 +2222,18 @@ async function retryBank(){
 }
 
 /* 让页面上的进度数字始终是本地的「最新真相」 */
-async function refreshAll(){
-  await loadProblems();      // 先题库、后目录（离线兜底要拿它聚合）
+async function refreshAll(opts){
+  /* ★ 判完一题会走这里（afterJudgeRefresh）。离线模式下题库是**静态快照**，
+     自己交一次题不会让题库变一分一秒，而 index.json 在 Pages 上是 0.5 MB
+     （gzip 后约 60 KB）—— 每判一题重拉一次，等于白烧流量，慢网下还会跟
+     判题本身抢带宽。进度数字来自本地 localStorage（bestOf/solvedOf），
+     不依赖题库快照，所以离线可以直接跳过。
+     在线模式仍要拉：面板数字走 `/api/problems` 里服务端算的 best_score。 */
+  if (opts && opts.bank === false && OFFLINE) {
+    applyLoadedParts();          // 已加载的科目包接回去，别丢题面
+  } else {
+    await loadProblems();
+  }
   await loadCatalog();
   await syncMasteryFromServer();   // 换浏览器/清了缓存时把收藏、备注、错因补回来
   if (typeof Learning !== 'undefined' && Learning.syncReviews) await Learning.syncReviews();   // 复习排期同理
@@ -4250,7 +4260,7 @@ function pollSubmission(sid){
 }
 
 async function afterJudgeRefresh(){
-  await refreshAll();
+  await refreshAll({ bank: false });   // 交题不会改题库，离线别重拉索引（见 refreshAll 注释）
   /* 同步当前题目里的进度指针 */
   if (CUR){
     const fresh = PROBLEMS.find(x => x.id === CUR.id);
