@@ -26,6 +26,11 @@ logging.basicConfig(
 log = logging.getLogger("pta")
 
 WEB_DIR = config.ROOT / "web"
+# 笔记数据（目录 / 正文 / 搜索索引）由 tools/export_notes.py 导到 docs/notes/，
+# 而前端壳（notes.js）在 web/notes/ 里 —— 是**两个目录**。
+# 只挂 web/ 的话，本机点「笔记」就是「笔记目录加载失败：HTTP 404」，
+# 而这个页面在 GitHub Pages 上一直正常（那边 docs/ 就是站点根）。
+NOTES_DIR = config.ROOT / "docs" / "notes"
 
 
 @asynccontextmanager
@@ -107,7 +112,24 @@ app.include_router(reviews.router)   # 复习排期（间隔复习落库，换�
 app.include_router(kp_api.router)    # 考点视图（标签聚合层，只读）
 app.include_router(exam.router)      # 组卷 + 考试历史（按账号）
 
+def _notes_file(path):
+    """把一个固定的 JSON 文件包成只读路由（笔记目录/搜索索引）。"""
+    def view():
+        return FileResponse(str(path), media_type="application/json; charset=utf-8")
+    return view
+
+
+# ★ 顺序要紧：Starlette 按注册顺序匹配路由，这条 mount 必须排在 /static 之前，
+#   否则 /static 会先把 /static/notes/... 全部吃掉。
 if WEB_DIR.exists():
+    if (NOTES_DIR / "p").is_dir():
+        app.mount("/static/notes/p",
+                  StaticFiles(directory=str(NOTES_DIR / "p")), name="notes-p")
+    for _name in ("index.json", "search.json"):
+        _f = NOTES_DIR / _name
+        if _f.is_file():
+            app.add_api_route("/static/notes/" + _name, _notes_file(_f),
+                              methods=["GET"], include_in_schema=False)
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
 
