@@ -1617,4 +1617,4 @@ D:\Pythontools\Python\python.exe tools\e2e_ui.py 8792
 - 已 `seed.ensure()` +16，并对上面 3 道已存在题（含 CountDigit 题面说明）做了 UPDATE（`testcases.expected_stdout/explanation` 与 `problems.statement_md`），未动用户数据；备份 `backups/pta_20261216_202558.db`。重导 `export_static.py --with-cases`（docs 1986 题 / 5176 测试点），导出后仍记得 `git checkout -- docs/sw.js docs/notes/ docs/bank/cases/` 清无关 churn。
 - 校验：`verify_bank --py --only 期末速成复习` 462 题 / 909 点全过；`selftest_theory` 21 项过（1166 理论题）；`verify_text_judge.py` + `.mjs` 1265 题 / 36666 条答案 JS↔Python 全一致；`check_title_unique / check_section_order / check_question_type_order / selftest_sort_order / check_bank_split` 过。
 - 已知噪音：`ui_test_question_types.mjs` 在第 47 行（点击列表首行等 `.chips .tyTag`）超时——是 puppeteer click 命中视口底边（elementFromPoint 为 null）导致的既有 flake，直接改 hash 路由渲染正常；`ui_smoke.mjs` 41 项全过。
-- 仍**未 commit / 未 push**（用户要求先不部署）。
+- 2026-12-16 晚已部署上线：commit `52ace01`（main 由 `16be688` 快进合并 `feat/kp-review`，连带 12-06 的 12 个提交一并上线），CI success，Pages built；线上 `bank/index.json` 1986 题 / `bank/python.json` 724 题（含期末速成复习 462 题，其中理论 363 + 编程 99），sw.js 为 ENGINE_VERSION 新版。
