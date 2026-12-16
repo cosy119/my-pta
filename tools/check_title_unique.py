@@ -28,6 +28,7 @@ MODULES = [
     ("problems_bank_py_prog", "PY_PROG_PROBLEMS"),
     ("problems_bank_py_tricks", "PY_TRICKS_PROBLEMS"),
     ("problems_bank_py_bits", "PY_BITS_PROBLEMS"),
+    ("problems_bank_py_final", "PY_FINAL_PROBLEMS"),
     ("problems_bank_ext2", "EXT2_PROBLEMS"),
     ("problems_bank_ds", "DS_PROBLEMS"),
     ("problems_bank_ds_theory", "DS_THEORY_PROBLEMS"),

@@ -1590,3 +1590,31 @@ D:\Pythontools\Python\python.exe tools\e2e_ui.py 8792
 | 第 06 讲 · 图 | 17 | 邻接矩阵表示法创建无向图（含顶点度）、邻接表创建无向图（尾插法保序）、图深度优先遍历、列出连通集（DFS + BFS 双遍历）、哥尼斯堡的“七桥问题”（连通 + 全偶度）、欧拉通路与欧拉回路判定、公路村村通（MST Kruskal / Prim）、森森美图（双关键字最小生成树）、单源最短路径（Dijkstra + pre 数组还原路径）、最短路径（无向带权多源查询）、最短路径算法(Floyd-Warshall)、哈利·波特的考试（图的中心点 Minimax 最短路）、旅游规划（距离最短且过路费最少双权最短路）、任务调度的合理性（AOV 判环）、最短工期（AOE 最早完成时间）、关键活动（AOE 关键路径 ve/vl + 逆序铁律）、家庭房产（并查集聚合 + 多关键字排序） |
 
 - 题库总量：**333 → 379 题** / **4110 → 4900 分** / **791 → 972 测试点**（DS 线 **84 → 130 题**，其中编程题 102 道、理论题 28 道）。
+
+
+## 2026-12-16 · Python「期末速成复习」章（PTA 六个实验全量收编，+446 题）
+
+- 来源：PTA 账号 Cosy 的《数据25-Python》实验一~六（无文件操作题），抓取原始数据在 `data/pta_raw/set1..6.json`、`data/pta_coding_raw.json`。
+- 生成器：`tools/gen_py_final.py` → `app/problems_bank_py_final.py`（`PY_FINAL_PROBLEMS`）。
+  - 客观题 354 道：判断 125 / 单选 147 / 多选 26 / 填空 56（PTA 重复的 2 道原题合并：`'age'+23` 实验一+三、`row=[0]*3` 输出 7 实验二+四）。
+  - 编程类 92 道：编程 82 + 函数题 6 + 程序填空 4（统一转成完整程序题，ref/alt/testcases 在 `tools/pyfinal_s1..s6.py`）。
+  - 10 道原题含 PTA 配图的，配图无法抓取，已按题意/参考解还原成文字说明（九九乘法表、运输计费、租车价目表、杨辉三角等）。
+- 登记点：`app/section_order.py`（python 轨道末尾）、`app/seed.py`、`tools/verify_bank.py`、`tools/check_title_unique.py`、`tools/smoke_cloud.py`、`tools/selftest_theory.py`（仅取 line=text 且字母扩到 A-I 以容纳 9 选项多选）。
+- 校验：`verify_bank.py --py --only 期末速成复习` 446 题 / 848 测试点全过（参考解+alt 双撞）；`selftest_theory.py` 21 项全过；`test_question_types.py`（1970 题）通过；`check_section_order.py` / `selftest_sort_order.py` / `check_bank_split.py` 通过。
+- 已 `seed.ensure()` 入库（+446，库内 1970 题），`export_static.py --with-cases` 已重导 docs（1970 题 / 5115 测试点）；顺手 `git checkout -- docs/sw.js docs/notes/ docs/bank/cases/` 还原导出器带来的无关 churn（导出器会把 docs/sw.js 覆盖成旧版 web/sw.js，注意别提交）。
+
+
+### 2026-12-16 续 · 补充实验八「异常」+ 订正 2 题答案（总数 446 → 462）
+
+检测时在 PTA 活跃题目集列表发现还有两章：**实验七 文件**、**实验八 异常**。按用户「文件操作题除外」的要求，实验七整章跳过（全是文件操作；PTA 里还有 `MULTIPLE_FILE` 上传题本地判不了）；**实验八「异常」补收**：
+- 原始数据 `data/pta_raw/set8.json`（16 题：判断 3 / 单选 5 / 多选 1 / 函数题 1 / 编程 6）；`data/pta_coding_raw.json` 追加 7 条编程类。
+- 编程题投喂 `tools/pyfinal_s8.py`（ref=用户已提交代码 + 主程序；alt 独立实现；函数题 `jmu-python-判断质数` 的 samples 按题面录入）。
+- 生成器 `tools/gen_py_final.py`：`CN` 补 7/8、`SET_SHORT` 补 文件/异常、`SETS = [1,2,3,4,5,6,8]`（7 跳过）、`EXTRA_NOTES`（CountDigit 题面样例冒号后多一个空格 vs 裁判程序输出无空格，补判题提示）、`ANSWER_OVERRIDES`（见下）。
+- **答案订正 2 题**（原 last-submissions 里用户答错/漏选；依据均可在解析里看到）：
+  - 实验三·判断01（`"{:5d}".format(123)` 输出空格数）：错 → **对**。
+  - 实验四·多选03（`x=x.__add__(y)`）：AB → **ABC**。
+- 合计 **462 题**（判断 128 / 单选 152 / 多选 27 / 填空 56 / 编程 99），909 个测试点。
+- 已 `seed.ensure()` +16，并对上面 3 道已存在题（含 CountDigit 题面说明）做了 UPDATE（`testcases.expected_stdout/explanation` 与 `problems.statement_md`），未动用户数据；备份 `backups/pta_20261216_202558.db`。重导 `export_static.py --with-cases`（docs 1986 题 / 5176 测试点），导出后仍记得 `git checkout -- docs/sw.js docs/notes/ docs/bank/cases/` 清无关 churn。
+- 校验：`verify_bank --py --only 期末速成复习` 462 题 / 909 点全过；`selftest_theory` 21 项过（1166 理论题）；`verify_text_judge.py` + `.mjs` 1265 题 / 36666 条答案 JS↔Python 全一致；`check_title_unique / check_section_order / check_question_type_order / selftest_sort_order / check_bank_split` 过。
+- 已知噪音：`ui_test_question_types.mjs` 在第 47 行（点击列表首行等 `.chips .tyTag`）超时——是 puppeteer click 命中视口底边（elementFromPoint 为 null）导致的既有 flake，直接改 hash 路由渲染正常；`ui_smoke.mjs` 41 项全过。
+- 仍**未 commit / 未 push**（用户要求先不部署）。

@@ -49,17 +49,20 @@ from app.problems_bank_py_theory import PY_THEORY_PROBLEMS    # noqa: E402
 from app.problems_bank_ds_theory import DS_THEORY_PROBLEMS    # noqa: E402
 from app.problems_bank_cpp_theory import CPP_THEORY_PROBLEMS  # noqa: E402
 from app.problems_bank_cpp_theory2 import CPP_THEORY2_PROBLEMS  # noqa: E402
+from app.problems_bank_py_final import PY_FINAL_PROBLEMS     # noqa: E402
+PY_FINAL_THEORY = [p for p in PY_FINAL_PROBLEMS if str(p.get("line")) == "text"]
 
 # ★ 2026-10-19：理论题不再只有 Linux 一条线。
 #   Python / 数据结构两线补了 127 道理论题，如果这里还只扫 LINUX_PROBLEMS，
 #   那批新题的「错答案必须判错」就完全没人守 —— 而单选题最危险的方向恰恰是判太宽。
 ALL_THEORY = (LINUX_PROBLEMS + PY_THEORY_PROBLEMS + DS_THEORY_PROBLEMS
-              + CPP_THEORY_PROBLEMS + CPP_THEORY2_PROBLEMS)   # 2026-10-21 加 C++ 基础线
+              + CPP_THEORY_PROBLEMS + CPP_THEORY2_PROBLEMS
+              + PY_FINAL_THEORY)   # 2026-11-24 加期末速成复习（仅理论题；含 9 选项多选）
 
 PASSED: list[str] = []
 FAILED: list[str] = []
 
-_QUESTIONS = re.compile(r"^[A-H]$")
+_QUESTIONS = re.compile(r"^[A-I]$")
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -102,7 +105,7 @@ def main() -> int:
     multi_probs = [p for p in choice_probs if p.get("question_type") == "multiple_choice"]
     bad_mc: list[str] = []
     for p in mc_probs:
-        letters = "ABCDEFGH"
+        letters = "ABCDEFGHI"
         right = oneof_alternatives(p["cases"][0]["expected_stdout"])[0].strip().upper()
         if right not in letters[:len(p["choices"])]:
             bad_mc.append("%s（正确答案 %r 不在 %d 个选项里）"
@@ -126,7 +129,7 @@ def main() -> int:
     bad_multi: list[str] = []
     for p in multi_probs:
         n = len(p["choices"])
-        letters = "ABCDEFGH"[:n]
+        letters = "ABCDEFGHI"[:n]
         right = oneof_alternatives(p["cases"][0]["expected_stdout"])[0].strip().upper()
         if len(right) < 2 or any(L not in letters for L in right):
             bad_multi.append("%s（正确答案 %r 不是两个以上的有效选项）" % (p["title"], right))

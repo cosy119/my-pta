@@ -31,6 +31,7 @@ from .problems_bank_ds_prog import DS_PROG_PROBLEMS
 from .problems_bank_ds_theory import DS_THEORY_PROBLEMS
 from .problems_bank_ds_tricks import DS_TRICKS_PROBLEMS
 from .problems_bank_linux import LINUX_PROBLEMS
+from .problems_bank_py_final import PY_FINAL_PROBLEMS
 from .problems_bank_py_prog import PY_PROG_PROBLEMS
 from .problems_bank_py_theory import PY_THEORY_PROBLEMS
 from .problems_bank_py_theory2 import PY_THEORY2_PROBLEMS
@@ -220,7 +221,7 @@ CORE_PROBLEMS: list[dict] = [
 # 顺序就是前端默认展示顺序：Python → 数据结构 → C++ 基础 → Linux
 SEED_PROBLEMS: list[dict] = (CORE_PROBLEMS + BANK_PROBLEMS
                              + PY_TRICKS_PROBLEMS + PY_THEORY_PROBLEMS + PY_THEORY2_PROBLEMS
-                             + PY_PROG_PROBLEMS
+                             + PY_PROG_PROBLEMS + PY_FINAL_PROBLEMS
                              + DS_PROBLEMS + DS_TRICKS_PROBLEMS + DS_THEORY_PROBLEMS
                              + DS_PROG_PROBLEMS + DS_LIST_PROBLEMS
                              + CPP_TRICKS_PROBLEMS

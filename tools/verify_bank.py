@@ -90,6 +90,11 @@ try:                                                         # 二进制统计�
 except ImportError:                                          # pragma: no cover
     PY_BITS_PROBLEMS = []
 
+try:                                                         # 期末速成复习（PTA 六实验，2026-11-24）
+    from app.problems_bank_py_final import PY_FINAL_PROBLEMS
+except ImportError:                                          # pragma: no cover
+    PY_FINAL_PROBLEMS = []
+
 try:                                                         # C++ 基础线（2026-10-21）
     from app.problems_bank_cpp_theory import CPP_THEORY_PROBLEMS
     from app.problems_bank_cpp_theory2 import CPP_THEORY2_PROBLEMS
@@ -117,7 +122,7 @@ CPP_BASIC_PROBLEMS = [p for b in CPP_BASIC_BANKS for p in b]
 LINES = (
     ("py", "Python 线", CORE_PROBLEMS + BANK_PROBLEMS + PY_TRICKS_PROBLEMS
                         + PY_THEORY_PROBLEMS + PY_THEORY2_PROBLEMS + PY_PROG_PROBLEMS
-                        + PY_BITS_PROBLEMS),
+                        + PY_BITS_PROBLEMS + PY_FINAL_PROBLEMS),
     ("ds", "数据结构线（C/C++）", DS_PROBLEMS + DS_TRICKS_PROBLEMS
                                   + DS_THEORY_PROBLEMS + DS_PROG_PROBLEMS
                                   + DS_LIST_PROBLEMS),
