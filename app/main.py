@@ -125,7 +125,7 @@ if WEB_DIR.exists():
     if (NOTES_DIR / "p").is_dir():
         app.mount("/static/notes/p",
                   StaticFiles(directory=str(NOTES_DIR / "p")), name="notes-p")
-    for _name in ("index.json", "search.json"):
+    for _name in ("index.json", "search.json", "kp.json"):
         _f = NOTES_DIR / _name
         if _f.is_file():
             app.add_api_route("/static/notes/" + _name, _notes_file(_f),

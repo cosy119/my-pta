@@ -966,6 +966,17 @@ td.c-no{width:76px;white-space:nowrap}
 .choice{position:relative}.choiceInput{position:absolute;width:1px;height:1px;opacity:0}
 .choice:focus-within{outline:2px solid var(--primary);outline-offset:2px}
 .resultLearning{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:center}
+.resultKp{margin:12px 0 14px;padding:12px 14px;background:var(--panel2);border:1px solid var(--border);border-radius:9px}
+.kpHead{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:8px}
+.kpHead b{font-size:13.5px;color:var(--text)}
+.kpHead span{font-size:11.5px;color:var(--muted)}
+.kpItem{padding:8px 0;border-top:1px dashed var(--border2)}
+.kpItem:first-of-type{border-top:0;padding-top:2px}
+.kpTitle{font-size:12.5px;font-weight:600;color:var(--primary);text-decoration:none}
+.kpTitle:hover{text-decoration:underline}
+.kpItem ul{margin:4px 0 0;padding-left:18px}
+.kpItem li{font-size:12.5px;color:var(--text2);line-height:1.65}
+.kpLoading{font-size:12px;color:var(--muted)}
 .resultDetails{margin-top:12px}.resultDetails summary{cursor:pointer;color:var(--text2)}
 .submissionSource{display:block;color:var(--muted);margin-top:4px}
 .submissionAnswer{max-width:420px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono)}
@@ -4319,9 +4330,10 @@ function renderResult(s){
 
   const theory = CUR && CUR.line === 'text';
   if (theory) {
-    h += '<div class="resultLearning"><b>' + (s.verdict === 'AC' ? '答对了，可以继续练习或查看本讲笔记。' : '再检查选项中的概念区别，也可以查看本讲笔记。') + '</b>' + noteChipFor(CUR) + '</div>';
+    h += '<div class="resultLearning"><b>' + (s.verdict === 'AC' ? '答对了，下面整理了相关知识点，也可以打开笔记继续看。' : '再检查选项中的概念区别，下面整理了相关知识点。') + '</b>' + noteChipFor(CUR) + '</div>';
     h += '<details class="resultDetails"><summary>查看评测明细与参考答案</summary>';
   }
+  h += '<div class="resultKp" id="resultKp"><div class="kpLoading">正在整理相关知识点…</div></div>';
   h += '<div class="resMeta">'
     + '<span>通过测试点 <b>' + (s.passed||0) + ' / ' + (s.total||0) + '</b></span>'
     + (s.time_ms ? '<span>耗时 <b>' + s.time_ms + ' ms</b></span>' : '')
@@ -4362,6 +4374,8 @@ function renderResult(s){
     + (next ? '<a class="btn" href="#/p/' + next.id + '">下一题 →</a>' : '<a class="btn" href="#/set/' + esc(CUR.subject || 'python') + '">返回题集</a>')
     + '<button class="btn ghost" onclick="openResultNote()">记录错因</button></div>';
   box.innerHTML = h;
+  const kpProblem = CUR;
+  fillResultKp(kpProblem);
 }
 function openResultNote(){ const box=document.querySelector('[data-pnotebox] .wbNote'); if(box) box.click(); const input=document.querySelector('[data-pnotebox] textarea'); if(input){ input.focus(); input.scrollIntoView({block:'center'}); } }
 function ioRow(label, val, cls){
@@ -4934,24 +4948,134 @@ function probsOfLecture(line, lectureNoStr){
 
 /* 题目 → 笔记。靠 subject + 「第 NN 讲」的**讲号**对上：
    讲名两边写法不一致（题目写「第 07 讲 · 函数」，笔记目录是「07讲_函数上」），
-   只有讲号是稳的。另外 Linux 线有两类来源不是讲次：
-   「基础命令 · X」→ Linux基础命令.md，「实验 N · X」→ Linux实验题库.md。 */
+   只有讲号是稳的。非讲次来源（基础命令/实验/期末速成复习/各特训/C++ 编程专题）
+   映射到同线的顶层笔记或对应讲次，保证每道题都有可点开的相关笔记。 */
+const CPP_TOPIC_LECTURE = [
+  [/输入输出|分支结构|运算符|循环结构|嵌套循环/, '02'],
+  [/函数与参数传递|递归与递推/, '03'],
+  [/数组|指针与引用|字符数组|字符串|链表/, '06'],
+  [/排序与查找|结构体|共用体/, '09'],
+  [/动态规划|贪心|综合模拟|数学/, '10'],
+];
 function noteSlugForProblem(p){
   const sec = String(p.source_section || '');
   const line = SUBJECT_LINE[p.subject || 'python'];
   if (!line) return '';
   if (/基础命令/.test(sec)) return 'linux-cmd';
-  if (/^实验/.test(sec)) return 'linux-bank';
+  if (/^实验\s*\d+/.test(sec)) return 'linux-bank';
+  if (/命令特训/.test(sec)) return 'linux-cmd';
+  if (/期末速成复习|技巧特训|编程精练|链表专题/.test(sec)){
+    if (line === 'py')  return 'py-toolbox';
+    if (line === 'ds')  return 'ds-codeindex';
+    if (line === 'cpp') return 'cpp-overview';
+    return 'linux-cmd';
+  }
+  if (/^C\+\+\s*编程\s*·/.test(sec)){
+    for (const [re, lec] of CPP_TOPIC_LECTURE) if (re.test(sec)) return 'cpp-' + lec + '-00';
+    return 'cpp-overview';
+  }
   const m = /第\s*(\d+)\s*讲/.exec(sec);
   if (m) return line + '-' + String(parseInt(m[1], 10)).padStart(2, '0') + '-00';
-  return '';
+  return line + '-overview';
 }
 
+function isLectureNoteSlug(slug){
+  return /^(?:linux|py|ds|cpp)-\d{2}-00$/.test(String(slug || ''));
+}
 function noteChipFor(p){
   const slug = noteSlugForProblem(p);
   if (!slug) return '';
+  const label = isLectureNoteSlug(slug) ? '看本讲笔记' : '看相关笔记';
   return '<a class="pill p-note" href="#/notes/' + slug
-    + '" title="打开这一讲的笔记">看本讲笔记</a>';
+    + '" title="打开相关笔记">' + label + '</a>';
+}
+
+/* ---- 判完题顺手展示「相关知识点」----
+   kp.json 由 tools/build_kp_index.py 从笔记生成（253 KB），只拉一次、前端缓存；
+   不拉 3.6 MB 的 search.json，免得国内 Pages 上每答一题都要等十几分钟。 */
+let NOTES_KP = null, NOTES_KP_LOAD = null, NOTES_KP_TRY = 0;
+async function loadNotesKp(){
+  if (NOTES_KP) return NOTES_KP;
+  if (!NOTES_KP_LOAD){
+    const url = './notes/kp.json' + (NOTES_KP_TRY ? '?retry=' + NOTES_KP_TRY : '');
+    NOTES_KP_LOAD = fetch(url, { cache:'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(d => { NOTES_KP = d; return d; })
+      .catch(e => { NOTES_KP_LOAD = null; NOTES_KP_TRY++; throw e; });
+  }
+  return NOTES_KP_LOAD;
+}
+
+function kpQueryFor(p){
+  const raw = String(p.title || '')
+    .replace(/^(?:实验[一二三四五六七八九十\d]+[·.、]|第\s*\d+\s*讲[·.、])[^：:]*[：:]/, '');
+  const sec = String(p.source_section || '').replace(/^第\s*\d+\s*讲\s*·\s*/, '');
+  const text = raw + ' ' + (p.tags || []).join(' ') + ' ' + sec;
+  const words = text.match(/[\u4e00-\u9fa5]{2,}|[A-Za-z_][A-Za-z0-9_]{1,}|\d+/g) || [];
+  const stop = new Set(['判断','单选','多选','填空','编程','函数','题目','实验','基础','练习',
+    '一个','什么','哪些','知识','点','题','PTA','Python','python','C++','Linux','linux','ds','cpp','py']);
+  const terms = new Set();
+  for (const w of words){
+    const lw = w.toLowerCase();
+    if (stop.has(lw) || lw.length < 2) continue;
+    if (/^[\u4e00-\u9fa5]+$/.test(w)){
+      terms.add(w);                                   // 整词命中权重大
+      for (let i = 0; i < w.length - 1; i++) terms.add(w.slice(i, i + 2));  // 二字滑窗
+      for (let i = 0; i < w.length - 2; i++) terms.add(w.slice(i, i + 3));  // 三字滑窗
+    } else terms.add(lw);
+  }
+  return [...terms].slice(0, 60);
+}
+
+function findKnowledgePoints(p, kp){
+  const line = SUBJECT_LINE[p.subject || 'python'];
+  const primary = noteSlugForProblem(p);
+  const lecPrefix = isLectureNoteSlug(primary) ? primary.slice(0, -3) : '';
+  const terms = kpQueryFor(p);
+  const scored = [];
+  for (const it of kp.items || []){
+    if (line && it.l && it.l !== line) continue;
+    const title = String(it.t || '').toLowerCase();
+    const crumb = String(it.b || '').toLowerCase();
+    const body = (it.p || []).join(' ').toLowerCase();
+    let score = 0;
+    for (const q of terms){
+      const heavy = q.length >= 3;
+      if (title.includes(q)) score += heavy ? 8 : 3;
+      if (body.includes(q))  score += heavy ? 3 : 1;
+      if (crumb.includes(q)) score += 1;
+    }
+    if (lecPrefix && String(it.s).startsWith(lecPrefix)) score += 14;  // 同讲优先
+    if (it.s === primary) score += 6;
+    if (/小结|速览|陷阱|要点|易错/.test(it.t || '')) score += 3;
+    if (score > 0) scored.push({ it, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 3).map(x => x.it);
+}
+
+async function fillResultKp(p){
+  const box = document.getElementById('resultKp');
+  if (!box || !p) return;
+  try {
+    const kp = await loadNotesKp();
+    const curBox = document.getElementById('resultKp');
+    if (curBox !== box) return;            // 已经切题/重判，别把旧结果写进去
+    const hits = findKnowledgePoints(p, kp);
+    if (!hits.length){ box.innerHTML = ''; return; }
+    let h = '<div class="kpHead"><b>相关知识点</b>'
+      + '<span>按本讲笔记整理 · 点标题看原文</span></div>';
+    for (const it of hits){
+      h += '<div class="kpItem"><a class="kpTitle" href="#/notes/' + it.s + '">'
+        + esc(it.t) + ' ↗</a><ul>'
+        + (it.p || []).slice(0, 3).map(s => '<li>' + esc(s) + '</li>').join('')
+        + '</ul></div>';
+    }
+    box.innerHTML = h;
+  } catch (e) {
+    const curBox = document.getElementById('resultKp');
+    if (curBox === box) box.innerHTML = '<div class="kpLoading">相关知识点加载失败，可稍后刷新再试。</div>';
+  }
 }
 
 function searchBoxHtml(id, ph){

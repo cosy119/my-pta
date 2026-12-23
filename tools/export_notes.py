@@ -376,6 +376,7 @@ def build(vault: Path, out_dir: Path) -> dict:
     pages_dir.mkdir(parents=True, exist_ok=True)
 
     search_items = []
+    pages_out = []
     total_chars = 0
     for n in notes:
         text = io.open(n["path"], encoding="utf-8", errors="replace").read()
@@ -414,6 +415,7 @@ def build(vault: Path, out_dir: Path) -> dict:
             page["lectureIndex"] = f"{n['line']}-{n['lecture']}-00"
         (pages_dir / f"{n['slug']}.json").write_text(
             json.dumps(page, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        pages_out.append(page)
 
         search_items.append({
             "s": n["slug"], "t": n["title"],
@@ -455,6 +457,11 @@ def build(vault: Path, out_dir: Path) -> dict:
     (out_dir / "search.json").write_text(
         json.dumps({"generated_at": index["generated_at"], "items": search_items},
                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # 「相关知识点」轻量索引（判完题顺手展示，不拉 3.6 MB 的 search.json）
+    import build_kp_index
+    kp = build_kp_index.build_from_pages(pages_out)
+    (out_dir / "kp.json").write_text(
+        json.dumps(kp, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     return {"index": index, "unknown": sorted(unknown), "warnings": warnings}
 
