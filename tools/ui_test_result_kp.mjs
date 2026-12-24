@@ -116,6 +116,16 @@ async function run() {
   check('全库每道题都能匹配出知识点', noKp === 0, '缺 ' + noKp);
   check('知识点引用的笔记页都存在', badKp === 0, '坏 ' + badKp);
 
+  let badTarget = 0, crossLecture = 0;
+  for (const p of BANK.items) {
+    const primary = win.noteSlugForProblem(p);
+    const t = win.noteTargetForProblem(p, KP);
+    if (!t || !fs.existsSync(pFile(t))) badTarget++;
+    if (win.isLectureNoteSlug(primary) && t !== primary && !t.startsWith(primary.slice(0, -3))) crossLecture++;
+  }
+  check('全库直达目标都指向真实笔记分节', badTarget === 0, '坏 ' + badTarget);
+  check('讲次题直达目标不跨讲', crossLecture === 0, '跨讲 ' + crossLecture);
+
   console.log('\n[2] 真渲染结果卡（用户截图那道题）');
   win.location.hash = '#/p/1540';
   win.dispatchEvent(new win.Event('hashchange'));
@@ -136,9 +146,34 @@ async function run() {
   check('命中「解释型」这一关键知识点', kpText.includes('解释型'), kpText.slice(0, 120).replace(/\s+/g, ' '));
   check('知识点卡片带可点开的笔记链接', links.length > 0 && links.every(h => h && h.startsWith('#/notes/')),
     links.join(', '));
-  check('结果区有「看相关笔记」按钮', /#\/notes\/py-toolbox/.test(win.document.getElementById('resultBox').innerHTML));
+  const resChip = win.document.querySelector('#resultBox [data-note-chip]');
+  const resHref = resChip ? resChip.getAttribute('href') : '';
+  check('结果区「看相关笔记」直达具体分节（不是工具箱首页）',
+    /^#\/notes\/py-\d{2}-\d{2}$/.test(resHref) && fs.existsSync(pFile(resHref.slice(8))), resHref);
   const realErrors = errors.filter(e => !/Not implemented: Window's scrollTo|Not implemented: window\.scrollTo/.test(String(e)));
   check('全程无 JS 异常', realErrors.length === 0, realErrors.slice(0, 3).join(' | '));
+
+  console.log('\n[3] 题面「看本讲笔记」直达具体分节（截图那道「圆的面积」）');
+  win.location.hash = '#/p/4';
+  win.dispatchEvent(new win.Event('hashchange'));
+  for (let i = 0; i < 80; i++) {
+    await sleep(50);
+    if (win.document.querySelector('.ptitle') && win.document.querySelector('.pstmt [data-note-chip]')) break;
+  }
+  const chip = win.document.querySelector('.pstmt [data-note-chip]');
+  for (let i = 0; i < 60; i++) {
+    await sleep(50);
+    if (chip && chip.dataset.noteTarget) break;
+  }
+  const chipHref = chip ? chip.getAttribute('href') : '';
+  check('题面有「看本讲笔记」按钮', !!chip, chip ? chip.textContent : '无');
+  check('按钮直达本讲具体分节（py-02-xx）', /^#\/notes\/py-02-\d{2}$/.test(chipHref), chipHref);
+  check('直达的分节文件存在', !!chipHref && fs.existsSync(pFile(chipHref.slice(8))), chipHref);
+  if (chip) chip.click();
+  await sleep(200);
+  check('点击后落在该分节', win.location.hash === chipHref, win.location.hash);
+  const realErrors2 = errors.filter(e => !/Not implemented: Window's scrollTo|Not implemented: window\.scrollTo/.test(String(e)));
+  check('跳转过程无 JS 异常', realErrors2.length === 0, realErrors2.slice(0, 3).join(' | '));
 
   srv.close();
   console.log('\n' + '='.repeat(66));

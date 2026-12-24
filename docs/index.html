@@ -3959,6 +3959,7 @@ function renderProblem(){
   }
   if (!isTheory) initSmartEditor(p.id);
   if (subject === 'linux') mountShellTerm();
+  hydrateNoteChips();
 }
 
 /* 登录名卡片的事件绑定（卡片是按需拼出来的，所以放在渲染之后统一挂） */
@@ -4376,6 +4377,7 @@ function renderResult(s){
   box.innerHTML = h;
   const kpProblem = CUR;
   fillResultKp(kpProblem);
+  hydrateNoteChips();
 }
 function openResultNote(){ const box=document.querySelector('[data-pnotebox] .wbNote'); if(box) box.click(); const input=document.querySelector('[data-pnotebox] textarea'); if(input){ input.focus(); input.scrollIntoView({block:'center'}); } }
 function ioRow(label, val, cls){
@@ -4986,8 +4988,58 @@ function noteChipFor(p){
   const slug = noteSlugForProblem(p);
   if (!slug) return '';
   const label = isLectureNoteSlug(slug) ? '看本讲笔记' : '看相关笔记';
-  return '<a class="pill p-note" href="#/notes/' + slug
-    + '" title="打开相关笔记">' + label + '</a>';
+  return '<a class="pill p-note" href="#/notes/' + slug + '" data-note-chip data-pid="' + p.id
+    + '" data-note-primary="' + slug + '" title="打开最相关的笔记分节"'
+    + ' onclick="return noteChipClick(event, this)">' + label + '</a>';
+}
+
+/* 「看本讲笔记」直达这道题最相关的**分节**（不是先落到讲索引页让人自己翻）：
+   讲次题取同讲里匹配度最高的分节；专题题直接给最相关分节。
+   内联 onclick 必须同步返回 false 才能阻止默认跳转，所以解析放进异步里做。 */
+function noteTargetForProblem(p, kp){
+  const primary = noteSlugForProblem(p);
+  if (!primary || !p) return primary || '';
+  if (!kp || !kp.items) return primary;
+  const hits = findKnowledgePoints(p, kp);
+  if (!hits.length) return primary;
+  if (isLectureNoteSlug(primary)){
+    const prefix = primary.slice(0, -3);           // 例如 'py-02-'
+    const same = hits.find(h => String(h.s).startsWith(prefix));
+    return same ? same.s : primary;               // 同讲没命中再退回讲索引
+  }
+  return hits[0].s || primary;
+}
+
+function noteChipClick(ev, el){
+  if (!el || el.dataset.noteTarget) return true;  // 已解析好，走默认跳转
+  ev.preventDefault();
+  const before = location.hash;
+  const pid = parseInt(el.dataset.pid, 10);
+  const p = (PROBLEMS || []).find(x => x.id === pid) || CUR;
+  const fallback = el.dataset.notePrimary || '';
+  loadNotesKp().then(kp => {
+    const target = noteTargetForProblem(p, kp) || fallback;
+    if (target && location.hash === before) location.hash = '#/notes/' + target;
+  }).catch(() => { if (fallback && location.hash === before) location.hash = '#/notes/' + fallback; });
+  return false;
+}
+
+/* 渲染后异步把按钮 href 换成最终分节：鼠标悬停/新标签打开都落在具体那一节 */
+async function hydrateNoteChips(){
+  const nodes = [...document.querySelectorAll('[data-note-chip]:not([data-note-target])')];
+  if (!nodes.length) return;
+  let kp = null;
+  try { kp = await loadNotesKp(); } catch (e) { return; }
+  for (const el of nodes){
+    if (el.dataset.noteTarget) continue;
+    const pid = parseInt(el.dataset.pid, 10);
+    const p = (PROBLEMS || []).find(x => x.id === pid) || CUR;
+    if (!p) continue;
+    const target = noteTargetForProblem(p, kp) || el.dataset.notePrimary || '';
+    if (!target) continue;
+    el.dataset.noteTarget = target;
+    el.setAttribute('href', '#/notes/' + target);
+  }
 }
 
 /* ---- 判完题顺手展示「相关知识点」----
