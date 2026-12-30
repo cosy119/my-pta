@@ -12,7 +12,44 @@
   function focusMode(on){document.body.classList.toggle('mobileFocus',on);document.querySelector('[data-mobile-focus]')?.setAttribute('aria-pressed',String(on));const b=document.querySelector('[data-mobile-focus]');if(b)b.textContent=on?'退出专注':'专注';viewport();}
   function viewport(){const v=window.visualViewport;document.documentElement.style.setProperty('--mobile-height',(v?.height||innerHeight)+'px');document.documentElement.style.setProperty('--mobile-top',(v?.offsetTop||0)+'px');}
   window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);
-  function pane(name,scroll=true){const g=document.getElementById('problemGrid');if(!g)return;if(name!=='answer'&&document.body.classList.contains('mobileFocus'))focusMode(false);g.dataset.pane=name;document.querySelectorAll('.mobileTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.pane===name)));if(name==='result')g.querySelector('.mobileResultEmpty').hidden=!!document.getElementById('resultBox')?.textContent.trim()||!!document.getElementById('histBox')?.textContent.trim();if(scroll)document.querySelector('.mobileTabs')?.scrollIntoView({block:'start'});}
+  const phone = matchMedia('(max-width:759px)');
+  const savedOffsets = new Map();
+
+  function layoutAnswer(){
+    const grid = document.getElementById('problemGrid');
+    if (!grid) return;
+    const actions = grid.querySelector('.codeActions');
+    if (actions){
+      // 只移动按钮区，不重新创建编辑器、答案或自测输入。
+      if (narrow.matches) grid.querySelector('#codeBox').after(actions);
+      else grid.querySelector('.pedit').append(actions);
+    }
+    const note = grid.querySelector('.noteFold');
+    if (note) note.open = !phone.matches || !!note.querySelector('.wbEditor:not([hidden])');
+  }
+  phone.addEventListener('change',layoutAnswer);
+
+  function pane(name, scroll=true){
+    const g = document.getElementById('problemGrid');
+    if (!g) return;
+    const previous = g.dataset.pane;
+    if (previous !== name && narrow.matches && !document.body.classList.contains('mobileFocus')){
+      savedOffsets.set(previous, window.scrollY);
+    }
+    if (name !== 'answer' && document.body.classList.contains('mobileFocus')) focusMode(false);
+    g.dataset.pane = name;
+    document.querySelectorAll('.mobileTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === name)));
+    if (name === 'result'){
+      g.querySelector('.mobileResultEmpty').hidden = !!document.getElementById('resultBox')?.textContent.trim()
+        || !!document.getElementById('histBox')?.textContent.trim();
+    }
+    if (!narrow.matches) return;
+    if (name !== 'result' && previous !== name && savedOffsets.has(name)){
+      window.scrollTo(0, savedOffsets.get(name));
+    } else if (scroll) {
+      document.querySelector('.mobileTabs')?.scrollIntoView({block:'start'});
+    }
+  }
   function edit(action,value){
     if(typeof smartEditor!=='undefined'&&smartEditor?.mobileEdit){smartEditor.mobileEdit(action,value,selecting);status();return;}
     const box=document.getElementById('codeBox');if(!box)return;
@@ -39,24 +76,43 @@
     panel.append(rows);const label=document.createElement('output');label.className='mobileKeyStatus';label.setAttribute('aria-live','polite');panel.append(label);
     // Keep the native/editor selection and soft keyboard when pressing a key.
     panel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
-    const help=document.querySelector('.editorHelp');(help||box).after(panel);panel.classList.toggle('compact',!expanded);status();
+    (document.getElementById('practiceTools')||box).after(panel);panel.classList.toggle('compact',!expanded);status();
     document.getElementById('langSel')?.addEventListener('change',()=>{panel.remove();keyboard();});
   }
+  // 判题结束会替换导航栏，但不会重建 problemGrid。
+  function onSidebarToggle(){
+    const grid = this.closest('#problemGrid');
+    if (narrow.matches) grid.classList.toggle('mobileNavOpen');
+    else toggleProblemSidebar();
+    syncSidebar(grid);
+  }
+  function syncSidebar(grid){
+    const btn = grid.querySelector('.psideToggle');
+    if (!btn) return;
+    btn.onclick = onSidebarToggle;
+    const open = narrow.matches ? grid.classList.contains('mobileNavOpen') : !grid.classList.contains('sidebarCollapsed');
+    btn.setAttribute('aria-expanded', String(open));
+    const label = narrow.matches ? (open ? '收起' : '题号') : (open ? '⇤' : '⇥');
+    if (btn.textContent !== label) btn.textContent = label;
+  }
+
   function mount(){
     const g=document.getElementById('problemGrid');if(!g){currentGrid=null;focusMode(false);return;}
     if(g!==currentGrid){currentGrid=g;selecting=false;focusMode(false);g.dataset.pane='statement';
+      savedOffsets.clear();
+      layoutAnswer();
       const tabs=document.createElement('div');tabs.className='mobileTabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','做题视图');
       for(const [name,text]of [['statement','题面'],['answer','作答'],['result','结果'],['split','双栏']]){const b=makeButton(text,()=>pane(name));b.dataset.pane=name;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(name==='statement'));tabs.append(b);}g.before(tabs);tabs.addEventListener('keydown',e=>{const keys=['ArrowLeft','ArrowRight','Home','End'];if(!keys.includes(e.key))return;e.preventDefault();const buttons=[...tabs.querySelectorAll('button')].filter(b=>b.getClientRects().length),i=buttons.indexOf(document.activeElement),next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length;buttons[next].focus();pane(buttons[next].dataset.pane,false);});
-      const toggle=g.querySelector('.psideToggle');toggle.onclick=e=>{if(!narrow.matches){toggleProblemSidebar();return;}const open=g.classList.toggle('mobileNavOpen');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'收起':'题号';};toggle.setAttribute('aria-expanded','false');if(narrow.matches)toggle.textContent='题号';
       const empty=document.createElement('p');empty.className='mobileResultEmpty hintline';empty.textContent='本题还没有评测结果。切换到作答后提交，即可在这里查看。';g.querySelector('.peditBody').append(empty);
-      g.addEventListener('click',e=>{if(e.target.closest('#btnSubmit')&&narrow.matches){pane('result',false);}});
+      g.addEventListener('click',e=>{if(e.target.closest('#btnSubmit')&&narrow.matches){pane('result');}});
     }
     const empty=g.querySelector('.mobileResultEmpty');if(empty){const hidden=!!document.getElementById('resultBox')?.textContent.trim()||!!document.getElementById('histBox')?.textContent.trim();if(empty.hidden!==hidden)empty.hidden=hidden;}
+    if (g.querySelector('.psideToggle')?.onclick !== onSidebarToggle) syncSidebar(g);
     keyboard();
   }
   let pending=false;new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mount();});}}).observe(document.getElementById('app'),{childList:true,subtree:true});
   document.addEventListener('selectionchange',()=>{if(narrow.matches)status();});
   addEventListener('hashchange',()=>{closeMenu();focusMode(false);});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();focusMode(false);}});
-  narrow.addEventListener('change',()=>{focusMode(false);closeMenu();});addEventListener('resize',()=>{if(innerWidth<760&&document.getElementById('problemGrid')?.dataset.pane==='split')pane('statement',false);});mount();viewport();
+  narrow.addEventListener('change',()=>{focusMode(false);closeMenu();layoutAnswer();if(currentGrid)syncSidebar(currentGrid);});addEventListener('resize',()=>{if(innerWidth<760&&document.getElementById('problemGrid')?.dataset.pane==='split')pane('statement',false);});mount();viewport();
 })();

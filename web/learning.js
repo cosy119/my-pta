@@ -94,13 +94,73 @@ const Learning = (() => {
   return s?.exam?(s.answers?.[pid]||{}):null;
  }
  const btn=(t,js)=>'<button class="btn ghost" onclick="'+js+'">'+t+'</button>';
+ // 工作台和学习中心共用出题时的到期规则。这里只读，不改变排期或已有练习。
+ function reviewOverview(index=studyIndex()){
+  const today=todayKey(), active=session();
+  let due=0, overdue=0, reviewed=0, next='', hasRecord=!!state.history?.length;
+  for(const p of PROBLEMS){
+   const r=state.review?.[p.id];
+   const day=String(r?.due||'').slice(0,10);
+   if(index.due(p)){
+    due++;
+    if(day && day<today) overdue++;
+   }else if(day && (!next || day<next)){
+    next=day;
+   }
+   if(r || index.attempts(p)>0 || index.solved(p)) hasRecord=true;
+   // 延后、标记掌握也会更新 at。只有当天确实再次提交，才提示已完成复习。
+   if(r?.res && r.at && dkey(r.at)===today && index.attempts(p)>1){
+    const last=index.latest(p.id);
+    if(last && dkey(last.created_at)===today && last.verdict===r.res) reviewed++;
+   }
+  }
+  const current=active && PROBLEMS.find(p=>p.id===active.ids?.[active.index]);
+  return {due,overdue,reviewed,next,hasRecord,active,current};
+ }
+
+ function reviewPanel(info, dashboard=false, recent=null){
+  const {due,overdue,reviewed,next,hasRecord,active,current}=info;
+  const limit=Math.min(100,Math.max(1,Number(state.plan?.dailyLimit)||20));
+  const actions=[];
+  let heading, hint;
+  if(current){
+   heading=(active.exam?'模拟考试':'连续练习')+' · 第 '+(Number(active.index)+1)+' / '+active.ids.length+' 题';
+   hint=subjectName(subj(current))+' · '+current.title;
+   actions.push('<button class="btn" onclick="Learning.resume()">'+(active.exam?'继续考试':'继续上次练习')+'</button>');
+  }else if(due){
+   heading='今日待复习 '+due+' 题';
+   hint=(overdue?'其中 '+overdue+' 题已逾期。':'')+'每轮最多 '+limit+' 题，答对后按下次日期安排回顾。';
+  }else if(hasRecord || recent){
+   heading=reviewed?'今日复习已完成':'今天没有到期题';
+   hint=recent?'上次提交 · '+subjectName(subj(recent))+' · '+recent.title:
+     (next?'下次复习安排在 '+next+'。':'可以开始一组新题，或回顾之前的练习。');
+  }else{
+   heading=dashboard?'从第一道题开始':'开始第一次练习';
+   hint=dashboard?'按科目和章节选题，提交后在这里查看学习进度。':'选好科目和题量，就可以开始答题。';
+  }
+  if(due){
+   if(current) hint+=' · 今日待复习 '+due+' 题';
+   actions.push(dashboard
+    ? '<a class="btn'+(current?' ghost':'')+'" href="#/learn">'+(current?'查看待复习题':'去复习')+'</a>'
+    : '<button class="btn'+(current?' ghost':'')+'" onclick="Learning.start(true)">开始今日复习</button>');
+  }else if(dashboard && !current){
+   actions.push(recent?'<a class="btn" href="#/p/'+encodeURIComponent(recent.id)+'">回看上次题目</a>':
+    (hasRecord?'<a class="btn" href="#/learn">再练一组</a>':'<a class="btn" href="#/">去题集选题</a>'));
+  }else if(!dashboard){
+   actions.push(btn('选择练习条件',"const setup=document.getElementById('learnSetup');setup.focus();setup.scrollIntoView({block:'start'})"));
+  }
+  if(!dashboard && active) actions.push(btn('结束本轮并查看总结','Learning.finish()'));
+  return '<div class="learnToday"><div><h2>'+E(heading)+'</h2><p class="hintline">'+E(hint)+'</p></div>'
+   +'<div class="btnrow">'+actions.join('')+'</div></div>';
+ }
+
  function home(){
   if(window.CodeLab?.route())return;
   if(window.Snippets?.route())return;
   if(window.LearnTools?.route())return;
   const resultId=location.hash.split('/results/')[1];
   if(resultId){resultPage(resultId);return;}
-  const index=studyIndex(),ss=session(),count=PROBLEMS.filter(index.due).length;
+  const index=studyIndex();
   const forms=state.forms||{}, groups={};
   PROBLEMS.forEach(p=>{const subject=subj(p);(groups[subject]??={});(groups[subject][p.source_section||'未分章']??=[]).push(p);});
   let bytes=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pta.'))bytes+=(k.length+localStorage.getItem(k).length)*2;}
@@ -108,11 +168,10 @@ const Learning = (() => {
    const saved=n.bookmarks|| (n.bookmark?[{anchor:n.anchor||'',title:n.title||slug}]:[]);
    return saved.map(m=>'<li><a href="#/notes/'+encodeURIComponent(slug)+(m.anchor?'#'+encodeURIComponent(m.anchor):'')+'">'+E(n.title||slug)+(m.anchor?' · '+E(m.title):'')+'</a></li>');
   }).join('');
-  document.getElementById('app').innerHTML=`<div class="learn">
-   <div class="eyebrow">YOUR STUDY ROUTINE</div><h1>学习中心</h1>
-   <div class="learnToday"><div><h2>${count?'今日待复习 '+count+' 题':'今日复习已完成'}</h2><p class="hintline">${count?'每轮最多'+(state.plan?.dailyLimit||20)+'题，答对后按下次日期安排回顾。':'可以开始一组新题，或回顾之前的练习。'}</p></div>
-   <div class="btnrow">${count?btn('开始今日复习','Learning.start(true)'):btn('练一组新题',"document.getElementById('learnSetup').scrollIntoView({behavior:'smooth'})")}${ss?btn('继续上次练习','Learning.resume()')+btn('结束本轮并查看总结','Learning.finish()'):''}</div></div>
-   <nav class="learnLinks"><a href="#/learn/stats">学习周报</a><a href="#/learn/calendar">复习日历</a><a href="#/learn/print">打印复习单</a><a href="#/learn/tasks">评测任务</a><a href="#/learn/snippets">代码片段库</a><a href="#/learn/lab">代码实验室</a></nav><section id="learnSetup"><h2>组一份练习</h2><div class="learnFields">
+  document.getElementById('app').innerHTML=`<div class="learn reviewPage studyHome">
+   <h1 class="reviewTitle">学习中心</h1>
+   ${reviewPanel(reviewOverview(index))}
+   <section id="learnSetup" tabindex="-1"><h2>组一份练习</h2><div class="learnFields">
    <label>科目<select id="lSubject">${subjectOptions()}</select></label>
    <label>章节<select id="lChapter"></select></label><label>题数<input id="lCount" type="number" min="1" max="100" value="10"></label>
    <label>模式<select id="lMode"><option value="practice">连续练习</option><option value="exam">模拟考试（逐题提交）</option><option value="batch">考试（统一交卷评测）</option></select></label>
@@ -121,7 +180,8 @@ const Learning = (() => {
    <label>题型<select id="lType"><option value="all">全部</option><option value="theory">理论题</option><option value="code">编程题</option></select></label>
    <label>范围<select id="lScope"><option value="all">全部</option><option value="new">未做</option><option value="wrong">最近答错</option><option value="star">收藏</option><option value="review">今日到期</option><option value="marked">自评需复习</option></select></label>
    <label>错因<select id="lTag"><option value="">全部错因</option><option>概念不清</option><option>边界遗漏</option><option>审题错误</option><option>语法错误</option></select></label><label class="learnCheck"><input id="lShuffle" type="checkbox" checked>随机顺序</label></div></details>
-   <p id="lMatch" role="status" aria-live="polite"></p><p class="hintline" id="lModeHint"></p><div class="btnrow"><button class="btn" id="lStart" onclick="Learning.start(false)">开始练习</button>${btn('恢复默认','Learning.resetForms()')}</div></section>
+   <div class="practiceLaunch"><div><p id="lMatch" role="status" aria-live="polite"></p><p class="hintline" id="lModeHint"></p></div><div class="btnrow"><button class="btn" id="lStart" onclick="Learning.start(false)">开始练习</button>${btn('恢复默认','Learning.resetForms()')}</div></div></section>
+   <nav class="learnLinks" aria-label="学习工具"><a href="#/learn/stats">学习周报</a><a href="#/learn/calendar">复习日历</a><a href="#/learn/print">打印复习单</a><a href="#/learn/tasks">评测任务</a><a href="#/learn/snippets">代码片段库</a><a href="#/learn/lab">代码实验室</a></nav>
    <section><h2>最近练习</h2>${(state.history||[]).length?(state.history||[]).map(x=>'<p><a href="#/learn/results/'+x.id+'">'+E(new Date(x.started).toLocaleString())+' · '+(x.exam?'模拟考试':'连续练习')+' · '+Object.keys(x.results||{}).length+'/'+x.ids.length+'题</a></p>').join(''):'<p class="hintline">完成一轮练习后，可以在这里查看成绩和重练错题。</p>'}</section>
    <section><h2>章节学习概览</h2>${Object.entries(groups).map(([subject,chapters])=>'<details class="learnChapter" '+(forms.lSubject===subject?'open':'')+'><summary>'+E(subjectName(subject))+' · '+Object.values(chapters).flat().filter(index.solved).length+'/'+Object.values(chapters).flat().length+'题已满分</summary><div class="learnTable"><table class="ptable"><thead><tr><th>章节</th><th>未做</th><th>已尝试</th><th>已满分</th><th>今日到期</th></tr></thead><tbody>'+Object.entries(chapters).map(([title,ps])=>'<tr><td><a href="#/set/'+subject+(lecOf(title)?'/lecture/'+lecOf(title):'')+'">'+E(title)+'</a></td><td>'+ps.filter(p=>!index.attempts(p)).length+'</td><td>'+ps.filter(p=>index.attempts(p)>0).length+'</td><td>'+ps.filter(index.solved).length+'</td><td>'+ps.filter(index.due).length+'</td></tr>').join('')+'</tbody></table></div></details>').join('')}</section>
    <section><h2>笔记书签</h2>${bookmarks?'<ul>'+bookmarks+'</ul>':'<p class="hintline">还没有书签。阅读时可收藏当前小节，稍后从这里继续。</p><a href="#/notes">去读笔记 →</a>'}${Object.entries(state.notes||{}).filter(([,n])=>n.status).map(([slug,n])=>'<p><a href="#/notes/'+encodeURIComponent(slug)+'">'+E(n.title||slug)+'</a> · '+E(n.status)+'</p>').join('')}</section>
@@ -396,5 +456,5 @@ const Learning = (() => {
 .learn [hidden]{display:none!important}#lSummary h1:focus{outline:none}.learnToday{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;background:var(--panel);border:1px solid var(--border);border-radius:10px}.learnToday h2{margin:0 0 8px}.learnToday .hintline{margin:0}.learn .learnAdvanced{padding:12px 0}.learnFields label{min-width:100px}.learnCheck{display:flex!important;align-items:center}.learnChapter>summary{font-weight:600}.learnChapter .learnTable{max-height:none}.learnBanner{padding:12px 20px;position:relative;background:var(--panel)}.learnBannerMain{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.learnBannerMain a{margin-left:auto}.learnBanner .btnrow{margin:8px 0 0}.learnAnswerCard{position:relative}.learnAnswerCard>div{position:absolute;z-index:30;top:30px;left:0;width:300px;max-height:240px;overflow:auto;padding:12px;display:flex;flex-wrap:wrap;gap:6px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow)}body:has(#learnBanner) .crumb+.btnrow{display:none}body:has(#learnBanner) .problemSteps{display:none}.noteReadTools{position:fixed;bottom:22px;right:26px;z-index:40;display:flex;align-items:center;gap:12px;padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 22px #0002}.noteReadTools select{padding:7px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px}.noteSectionBookmark{font-size:12px;font-weight:400;margin-left:12px;padding:3px 8px;border-radius:5px;border:1px solid var(--border);color:var(--muted);background:var(--panel);cursor:pointer}.noteSectionBookmark[aria-pressed=true]{color:var(--primary);border-color:var(--primary)}.noteMain{padding-bottom:80px}.notesView .hljs-comment,.notesView .hljs-quote{color:#66716b!important}html[data-theme=dark] .notesView .hljs-comment,html[data-theme=dark] .notesView .hljs-quote{color:#a9b9b1!important}@media(prefers-color-scheme:dark){html:not([data-theme=light]) .notesView .hljs-comment,html:not([data-theme=light]) .notesView .hljs-quote{color:#a9b9b1!important}}@media(max-width:800px){.learnToday{align-items:flex-start;flex-direction:column}.noteReadTools{right:12px;left:12px;bottom:12px;flex-wrap:wrap}.learnBannerMain a{margin-left:0}.learnFields select{max-width:100%}}
 `;
  const style=document.createElement('style');style.textContent='.learn{max-width:1100px;margin:30px auto}.learn section{padding:24px 0;border-top:1px solid var(--border);margin-top:24px}.learnFields{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}.learnFields label{display:grid;gap:7px}.learnFields input[type=checkbox]{width:18px;height:18px}.learnFields select{max-width:260px}.learnFields input[type=number]{width:86px}.learn input,.learn select,#lNote select{padding:9px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px}.learn details{padding:12px 0;border-bottom:1px solid var(--border)}.learn pre,.learnDiff pre{white-space:pre-wrap;overflow-wrap:anywhere}.learnTable{max-height:450px;overflow:auto}.learnBanner{grid-column:1/-1;background:var(--panel2);padding:16px 24px;border-bottom:1px solid var(--border)}.learnBanner .btnrow{margin:10px 0}.learnDiff{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}.learnDiff>div{min-width:0}.learnDiff mark{background:#ffe3a0;color:#352600}.examActive #resultBox,.examActive #histBox,.examActive .previousCode,.examActive .resultActions{display:none!important}#lTags{padding:14px 0}#lRemote{white-space:pre-wrap}';document.head.append(style);document.head.append(extraStyle);
- return {studyIndex,data:()=>state,sync:()=>pull(),update:fn=>{pull();fn(state);return save();},refresh:()=>{pull();if(SET.view==='learn')home();},capture:captureAnswer,canEdit:()=>{const s=roundFor(CUR?.id);return !s?.exam||!s.owner||s.owner===tabId;},roundFor,examAnswer,compactResult,subjectName,subjects,home,chapters,resetForms,retry,exportRound,start,resume,jump,finish,flag,tag,applyReason,tagsOf,syncReviews,pushReviews,markNote,noteStatus,filterSubs,compare,diff,wrong,due};
+ return {studyIndex,reviewOverview,reviewPanel,data:()=>state,sync:()=>pull(),update:fn=>{pull();fn(state);return save();},refresh:()=>{pull();if(SET.view==='learn')home();},capture:captureAnswer,canEdit:()=>{const s=roundFor(CUR?.id);return !s?.exam||!s.owner||s.owner===tabId;},roundFor,examAnswer,compactResult,subjectName,subjects,home,chapters,resetForms,retry,exportRound,start,resume,jump,finish,flag,tag,applyReason,tagsOf,syncReviews,pushReviews,markNote,noteStatus,filterSubs,compare,diff,wrong,due};
 })();

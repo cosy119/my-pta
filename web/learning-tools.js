@@ -119,8 +119,11 @@ const LearnTools = (() => {
       const b=document.getElementById('btnSubmit');if(b){b.disabled=true;if(b.textContent!=='已暂存，交卷时统一评测')b.textContent='已暂存，交卷时统一评测';}
     }
     if(CUR.line!=='text'&&!document.getElementById('customCases')){
-      const box=document.createElement('details');box.id='customCases';box.innerHTML='<summary>自定义测试用例组（仅自测，不计成绩）</summary><div id="caseRows"></div><div class="btnrow">'+action('添加用例','addCase()')+action('从题目样例建立','sampleCases()')+action('运行全部','runCases()')+'</div><div id="caseResults" role="status" aria-live="polite"></div>';
-      document.getElementById('btnRow')?.before(box);renderCases();
+      const box=document.createElement('details');box.id='customCases';box.innerHTML='<summary>自定义用例</summary><p class="hintline">自定义测试用例组仅用于自测，不计成绩。</p><div id="caseRows"></div><div class="btnrow">'+action('添加用例','addCase()')+action('从题目样例建立','sampleCases()')+action('运行全部','runCases()')+'</div><div id="caseResults" role="status" aria-live="polite"></div>';
+      const tools = document.getElementById('practiceTools');
+      if (tools) tools.append(box);
+      else document.getElementById('btnRow')?.before(box);
+      renderCases();
     }
   }
   function caseList(){return data().testCases?.[CUR.id]||[];}

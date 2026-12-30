@@ -287,6 +287,54 @@ async function runOnline(browser) {
   await page.close();
 }
 
+// 只在临时离线浏览器中构造排期，验证页面按出题规则展示真实进度。
+async function checkReviewViews(page, base) {
+  const go = async (view, selector) => {
+    await page.goto(base + '/#/' + view);
+    await waitApp(page, selector);
+  };
+  const panel = () => page.$eval('.learnToday', el => el.innerText);
+  ok('新用户可以从工作台去题集', await page.$eval('.learnToday a', a => a.hash === '#/'));
+  await go('learn', '#lStart');
+  ok('空进度不显示已完成', !(await panel()).includes('已完成'));
+  ok('组题数量、操作与六个工具链接都保留', await page.evaluate(() =>
+    document.querySelector('#lMatch').textContent.includes('匹配 ' + PROBLEMS.length + ' 题')
+    && !document.querySelector('#lStart').disabled && document.querySelectorAll('.learnLinks a').length === 6));
+  await page.evaluate(() => {
+    const id = PROBLEMS[0].id;
+    Learning.update(s => { s.review = { [id]: { due:'2099-01-01', at:Date.now() } }; });
+    Learning.home();
+  });
+  ok('只延后排期不算完成复习', (await panel()).includes('没有到期题'));
+  await page.evaluate(() => {
+    const [a,b] = PROBLEMS;
+    Learning.update(s => {
+      s.review = { [a.id]: { due:'2000-01-01' }, [b.id]: { due:'2099-01-01' } };
+      s.session = { ids:[a.id,b.id], index:1, results:{}, answers:{}, flags:{}, started:Date.now() };
+    });
+  });
+  const records = () => page.evaluate(() => localStorage.getItem('pta.learning.v1'));
+  const before = await records();
+  await go('dash', '.dashHome .hcard');
+  ok('工作台显示未结束练习和到期数量', await page.evaluate(() =>
+    document.querySelector('.learnToday').innerText.includes('今日待复习 1 题')
+    && document.querySelector('.learnToday button').textContent === '继续上次练习'));
+  await go('learn', '#lStart');
+  ok('进行中的练习仍在原题号', (await panel()).includes('第 2 / 2 题'));
+  await go('kp', '.kpCard');
+  ok('全部考点按原顺序显示科目分界', await page.evaluate(async () => {
+    const items = (await kpLoad()).items;
+    const groups = [...document.querySelectorAll('.kpGroup')].map(el => el.dataset.subject);
+    const cards = [...document.querySelectorAll('.kpCard')];
+    return groups.join() === items.filter((k,i) => items[i-1]?.subject !== k.subject).map(k => k.subject).join()
+      && cards.length === items.length && cards.every((a,i) => a.hash === '#/kp/' + items[i].id);
+  }));
+  await go('notes', '.noteLec');
+  ok('笔记目录保留搜索且无横向溢出', await page.evaluate(() =>
+    !!document.querySelector('.notesHero input') && document.documentElement.scrollWidth <= innerWidth));
+  ok('浏览复习页不改写本地练习和复习进度', before === await records());
+}
+
 async function runOffline(browser) {
   console.log('\n[2] 离线模式（只服务 docs/，没有后端）');
   const page = await browser.newPage();
@@ -323,6 +371,48 @@ async function runOffline(browser) {
   await dismissNotice(page);
   await page.screenshot({ path: path.join(SHOT_DIR, 'dash-mobile.png'), fullPage: true });
 
+  // 在独立的离线浏览器中切换材质，确认原来的三项偏好不受影响。
+  const original = { theme:'dark', size:18, density:'compact' };
+  await page.evaluate(prefs => {
+    localStorage.setItem('pta.appearance', JSON.stringify(prefs));
+    openSettings();
+  }, original);
+  ok('老版本设置默认为经典', await page.$eval('#appearanceSurface', s => s.value === 'classic'));
+  await page.select('#appearanceSurface','glass');
+  ok('切换玻璃质感保留深色、字号和密度', await page.evaluate(() => {
+    const root=document.documentElement;
+    return root.dataset.surface==='glass' && root.dataset.theme==='dark' &&
+      root.dataset.density==='compact' && root.style.getPropertyValue('--reading-size')==='18px';
+  }));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await waitApp(page, '.dashKpis .kpi');
+  ok('刷新后仍为玻璃，手机页面无横向溢出', await page.evaluate(() =>
+    document.documentElement.dataset.surface==='glass' && document.documentElement.scrollWidth<=innerWidth));
+  await page.evaluate(() => openSettings());
+  await page.select('#glassMotion','full');
+  await page.click('#glassHaptics');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await waitApp(page, '.dashKpis .kpi');
+  await page.evaluate(() => openSettings());
+  ok('玻璃动效和触感开关分别保存，刷新不改变其他偏好', await page.evaluate(prefs => {
+    const a = JSON.parse(localStorage.getItem('pta.appearance'));
+    return a.glassMotion === 'full' && a.glassHaptics === false &&
+      document.querySelector('#glassMotion').value === 'full' && !document.querySelector('#glassHaptics').checked &&
+      Object.keys(prefs).every(k => a[k] === prefs[k]);
+  }, original));
+  await page.select('#glassMotion','off');
+  await page.click('#glassHaptics');
+  ok('关闭动效后触感仍能独立开启', await page.evaluate(() =>
+    !document.documentElement.hasAttribute('data-glass-live') &&
+    !document.documentElement.hasAttribute('data-glass-quiet') &&
+    document.querySelector('#glassHaptics').checked));
+  await page.select('#glassMotion','auto');
+  await page.select('#appearanceSurface','classic');
+  ok('切回经典还原原有设置', await page.evaluate(prefs =>
+    !document.documentElement.hasAttribute('data-surface') &&
+    localStorage.getItem('pta.appearance')===JSON.stringify(prefs), original));
+  await page.evaluate(() => closeModal());
+  await checkReviewViews(page, base);
   ok('离线全程没有 JS 抛错', errs.length === 0, errs.slice(0, 2).join(' | '));
   await page.close();
 }
