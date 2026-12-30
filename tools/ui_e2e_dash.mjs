@@ -57,7 +57,7 @@ async function dismissNotice(page) {
 
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.json':'application/json; charset=utf-8', '.css':'text/css; charset=utf-8',
-  '.wasm':'application/wasm', '.txt':'text/plain; charset=utf-8', '.mjs':'text/javascript; charset=utf-8' };
+  '.svg':'image/svg+xml', '.wasm':'application/wasm', '.txt':'text/plain; charset=utf-8', '.mjs':'text/javascript; charset=utf-8' };
 
 function serveStatic(dir, port, apiProxy) {
   return new Promise((resolve, reject) => {
@@ -343,22 +343,38 @@ async function checkReviewViews(page, base) {
     await go(view, selector);
     ok(view + ' 玻璃面板有背景模糊和流动弧光', await page.$eval(selector, el =>
       getComputedStyle(el).backdropFilter.includes('blur(')
-      && getComputedStyle(document.body,'::before').animationName === 'glassTide'));
+      && getComputedStyle(document.body,'::before').animationName === 'glassTide'
+      && getComputedStyle(document.body,'::after').animationName === 'glassCurrent'));
   }
   await page.evaluate(() => openSettings());
   ok('打开设置时弧光暂停', await page.evaluate(() =>
-    getComputedStyle(document.body,'::before').animationPlayState === 'paused'));
+    ['::before','::after'].every(layer=>getComputedStyle(document.body,layer).animationPlayState === 'paused')));
   await page.evaluate(() => closeModal());
   await page.hover('.kpCard');
   await page.waitForSelector('.kpCard[data-gleam]', {timeout:3000});
+  ok('玻璃卡片的折射跟随指针，文字保持清晰', await page.$eval('.kpCard[data-gleam]', el => {
+    const lens = document.querySelector('#glassBevel [result="lens"]');
+    return lens && getComputedStyle(el).backdropFilter.includes('glassBevel') && getComputedStyle(el).filter === 'none'
+      && Number(lens.getAttribute('x')) + 83 === parseInt(el.style.getPropertyValue('--gx'), 10);
+  }));
   ok('长列表只对视口附近的考点开启模糊', await page.evaluate(() =>
     document.querySelectorAll('.kpCard[data-frost]').length < document.querySelectorAll('.kpCard').length));
+  await page.evaluate(() => {
+    window.dropOnClick = new Promise(resolve => document.addEventListener('click', () => {
+      const drop = document.querySelector('body > .glassDrop');
+      resolve(!!drop && getComputedStyle(drop).pointerEvents === 'none');
+    }, {once:true, capture:true}));
+  });
+  await page.click('.kpTab:nth-child(2)');
+  await page.waitForSelector('.kpTab:nth-child(2).on');
+  ok('快速切换科目时水纹独立于筛选栏，不拦截点击', await page.evaluate(() => window.dropOnClick));
+  await page.waitForSelector('.glassDrop', {hidden:true,timeout:3000});
   await page.evaluate(() => {
     setAppearance('glassMotion','auto');
     setAppearance('surface','classic');
   });
   ok('切回经典时清除卡片效果', await page.evaluate(() =>
-    !document.querySelector('[data-frost],[data-gleam]')
+    !document.querySelector('[data-frost],[data-gleam],[data-lens],#glassBevel,.glassDrop')
     && getComputedStyle(document.querySelector('.kpCard')).backdropFilter === 'none'));
   ok('浏览复习页不改写本地练习和复习进度', before === await records());
 }

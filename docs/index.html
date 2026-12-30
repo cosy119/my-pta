@@ -1615,32 +1615,37 @@ html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,
     --border:light-dark(#b6cbe4,#435b7e);
     --border2:light-dark(#304f801f,#c0dcff26);
     --radius:18px;
-    --glass-edge:light-dark(#ffffffd9,#cae1ff45);
-    --glass-sheen:light-dark(#ffffff91,#deedff20);
-    --glass-base:light-dark(#ffffff75,#0e203d99);
-    --glass-deep:light-dark(#f9fcffcb,#132440dc);
-    --glass-skin:linear-gradient(135deg,var(--glass-sheen),transparent 52%,var(--glass-sheen) 165%),var(--glass-base);
-    --glass-shadow:inset 0 1px 0 var(--glass-edge),inset 1px 0 0 var(--glass-sheen),
-      inset 0 -1px 1px var(--glass-sheen),0 6px 22px -8px light-dark(#16467532,#00071566);
-    --glass-blur:blur(16px) saturate(130%);
+    --glass-edge:light-dark(#ffffffe8,#c5ecff69);
+    --glass-sheen:light-dark(#ffffffa8,#b9dcff29);
+    --glass-base:light-dark(#f3faff67,#091c39a6);
+    --glass-deep:light-dark(#f9fcffb8,#112644e0);
+    --glass-skin:linear-gradient(150deg,var(--glass-sheen),transparent 42%,transparent 76%,var(--glass-sheen) 143%),var(--glass-base);
+    --glass-shadow:inset 0 2px 1px var(--glass-edge),inset 2px 0 3px var(--glass-sheen),
+      inset -2px -3px 5px light-dark(#79a7dc49,#03173580),inset 0 -1px 0 var(--glass-edge),
+      0 2px 3px #174da21a,0 10px 22px -10px light-dark(#13479052,#020822ac);
+    --glass-blur:blur(16px) saturate(137%);
+    --glass-ink:light-dark(#1756c5,#a1e9ff);
+    --glass-water:light-dark(#4ba4ff63,#43c7fe67);
+    --glass-glint:light-dark(#fffffffa,#9aeaff87);
   }
-  /* 固定的弧形高光在内容层下方，不需要鼠标或滚动事件。 */
+  /* 色带和水面分层移动。浏览器只合成变换，文字不会随底图扭曲。 */
   html[data-surface="glass"] body{isolation:isolate;min-height:100vh}
+  html[data-surface="glass"] body::before,
+  html[data-surface="glass"] body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;
+  }
   html[data-surface="glass"] body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
-    --sky:light-dark(#c2dbff,#183c74);
-    --aqua:light-dark(#86e5f3b0,#17627ec7);
-    --lilac:light-dark(#beaafc94,#463589ad);
-    --shine:light-dark(#ffffffcb,#74ddff59);
-    --glow:light-dark(#ffffff94,#5a98f647);
     background:
-      radial-gradient(ellipse 90% 73% at 19% -33%,transparent 86%,var(--glow) 98.8%,var(--shine) 99.6%,transparent 100%),
-      radial-gradient(ellipse 90% 81% at 115% 113%,transparent 89%,var(--glow) 99.1%,var(--shine) 99.6%,transparent 100%),
-      radial-gradient(ellipse 77% 111% at -7% -42%,transparent 73%,var(--glow) 91%,transparent 100%),
-      radial-gradient(ellipse 57% 54% at 9% 90%,var(--aqua),transparent),
-      radial-gradient(ellipse 58% 68% at 87% 15%,var(--lilac),transparent 96%),
-      radial-gradient(ellipse 55% 73% at 8% 6%,var(--sky),transparent),
-      radial-gradient(ellipse 68% 80% at 92% 100%,var(--sky),transparent),var(--bg)
+      radial-gradient(ellipse 58% 60% at 6% 78%,light-dark(#68ddf2cf,#037786cc),transparent 93%),
+      radial-gradient(ellipse 45% 60% at 90% 15%,light-dark(#aaa4ffd0,#5849b3c9),transparent),
+      radial-gradient(ellipse 78% 78% at 72% 116%,light-dark(#63a9ffdf,#194a9fca),transparent),
+      radial-gradient(ellipse 44% 56% at 2% 6%,light-dark(#82bffe,#164888),transparent),
+      linear-gradient(120deg,light-dark(#f1faff,#071a35),light-dark(#dce9ff,#10264d));
+  }
+  html[data-surface="glass"] body::after{
+    inset:-9%;z-index:-1;
+    background:url("glass-flow.svg") center/100% 100% no-repeat;
+    opacity:.76;filter:blur(.7px)
   }
 
   /* 同一套磨砂表面用于入口、面板和可见的列表卡片。长表格按组处理。 */
@@ -1652,8 +1657,8 @@ html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,
     -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)
   }
   html[data-surface="glass"] .nav{
-    background:linear-gradient(180deg,var(--glass-sheen),transparent),var(--glass-deep);
-    border-bottom-color:var(--glass-edge);box-shadow:0 3px 25px #192d5e10
+    background:linear-gradient(170deg,var(--glass-sheen),transparent 70%),var(--glass-base);
+    border-bottom-color:var(--glass-edge);box-shadow:inset 0 -2px 2px var(--glass-sheen),0 6px 20px #192d5e18
   }
   html[data-surface="glass"] .nav.mobileMenuOpen .navlinks{background:var(--panel);border-radius:0 0 16px 16px}
   html[data-surface="glass"] .brand .logo{
@@ -1769,6 +1774,7 @@ html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,
   }
 
   /* 玻璃上的次级入口保持可辨识的边缘，选中状态仍使用原有语义色。 */
+  html[data-surface="glass"] .studyHome>section:not(#learnSetup){padding:clamp(14px,1.5vw,20px)}
   html[data-surface="glass"] .studyHome .learnLinks{gap:10px;margin:18px 0}
   html[data-surface="glass"] .notesIndex .noteLecGrid{gap:10px}
   html[data-surface="glass"] :is(.learnLinks a,.noteLec,.noteExtras a,.wbGo,.wbChip,
@@ -1853,39 +1859,104 @@ html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,
   /* 浏览页面共享缓慢弧光。题面、答卷、笔记正文与代码实验室保持静止。 */
   html[data-glass-live] body:has(> #app > :where(.courseHome,.reviewPage,.setPage,.setHead,
     .exTop,.wbHero,.learn:not(#lSummary)))::before{
-    animation:glassTide 18s ease-in-out infinite alternate!important
+    animation:glassTide 9s ease-in-out infinite alternate!important
   }
-  html[data-glass-live] body:has(> #modalHost .mask)::before{animation-play-state:paused!important}
+  html[data-glass-live] body:has(> #app > :where(.courseHome,.reviewPage,.setPage,.setHead,
+    .exTop,.wbHero,.learn:not(#lSummary)))::after{
+    animation:glassCurrent 11s ease-in-out infinite alternate!important
+  }
+  html[data-glass-live] body:has(> #modalHost .mask)::before,
+  html[data-glass-live] body:has(> #modalHost .mask)::after{animation-play-state:paused!important}
   @keyframes glassTide{
-    from{transform:scale(1.035) translate(-1%,-1%)}
-    48%{transform:scale(1.105,1.08) translate(3%,2%)}
-    to{transform:scale(1.09,1.14) translate(-2%,4%)}
+    from{transform:scale(1.08) translate(-2%,2%)}
+    48%{transform:scale(1.26,1.22) translate(7%,-7%)}
+    to{transform:scale(1.15,1.25) translate(-5%,6%)}
+  }
+  @keyframes glassCurrent{
+    from{transform:translate(-4.5%,-4%) skewY(2deg) scaleY(1.04)}
+    53%{transform:translate(5%,5%) skewY(-5deg) scaleY(1.16)}
+    to{transform:translate(-2%,3%) skewY(4deg) scale(1.13,1.08)}
   }
 
-  html[data-glass-live] :is(.btn:not(.ghost),.heroAction:first-child)[data-gleam]::before{opacity:.24}
-  html[data-glass-live] :is(.card,.hcard,.kpCard,.noteLec,.kpi,.learnLinks a)[data-gleam="wave"]{
-    box-shadow:var(--glass-shadow),inset 0 0 0 2px var(--course,var(--primary))
+  /* 内外两道弧光随接触点移动。仅当前表面使用位移滤镜，不扭曲文本。 */
+  html[data-glass-live] :is([data-gleam],[data-lens]){
+    isolation:isolate;
+    --shine-color:var(--course,var(--glass-ink));
   }
-  /* 光斑和水纹画在文字下层。不修改控件内容或捕获指针。 */
-  html[data-glass-live] [data-gleam]{
-    position:relative;isolation:isolate
-  }
-  html[data-glass-live] [data-gleam]::before{
+  html[data-glass-live] [data-gleam],
+  html[data-glass-live] [data-lens]:not(.nav,.toolbar){position:relative}
+  html[data-glass-live] :is([data-gleam],[data-lens])::before{
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
-    background:radial-gradient(ellipse 110px 85px at var(--gx) var(--gy),
-      light-dark(#ffffffeb,#a5f7ff50),light-dark(#bcffff73,#89c7ff25) 48%,transparent 100%);
-    box-shadow:inset 0 1px 1px var(--glass-edge)
+    background:
+      radial-gradient(ellipse 98px 74px at calc(var(--gx) - 21px) calc(var(--gy) - 17px),
+        var(--glass-glint),transparent 70%),
+      radial-gradient(ellipse 132px 102px at var(--gx) var(--gy),
+        transparent 16%,var(--glass-water) 50%,color-mix(in srgb,var(--glass-glint) 68%,transparent) 56%,transparent 59%),
+      radial-gradient(ellipse 200px 148px at var(--gx) var(--gy),
+        #56e5ff80,color-mix(in srgb,var(--shine-color) 21%,transparent) 56%,transparent 90%);
+    box-shadow:inset 0 2px 2px var(--glass-edge),inset 0 -3px 6px #3597eb38;
+    opacity:.76
+  }
+  html[data-glass-live] [data-lens]::before{opacity:.63}
+  html[data-glass-live] :is(.btn:not(.ghost),.heroAction:first-child,.wbBtn.primary)[data-gleam]::before{
+    opacity:.43;filter:saturate(1.6)
+  }
+  html[data-glass-live] :is(.courseHome .card,.hcard,.kpi,.kpCard,.wbStat,.learnLinks a,.noteLec)[data-gleam]{
+    border-color:var(--glass-edge);background-color:var(--glass-base);
+    box-shadow:var(--glass-shadow),0 9px 19px -6px color-mix(in srgb,var(--shine-color) 41%,transparent);
   }
   html[data-glass-live] [data-gleam="wave"]::before{
-    animation:glassRipple .54s ease-out forwards!important;
+    animation:glassRipple .56s ease-out forwards!important;
     background:
-      radial-gradient(circle at var(--gx) var(--gy),transparent calc(var(--wave-r) - 18px),
-        #80e5ff55 calc(var(--wave-r) - 5px),#ffffffa8 var(--wave-r),transparent calc(var(--wave-r) + 3px)),
-      radial-gradient(ellipse 100px 74px at var(--gx) var(--gy),light-dark(#ffffffdc,#7cdeff55),transparent)
+      radial-gradient(circle at var(--gx) var(--gy),transparent calc(var(--wave-r) - 21px),
+        #0dbdff91 calc(var(--wave-r) - 8px),#fff var(--wave-r),transparent calc(var(--wave-r) + 4px)),
+      radial-gradient(ellipse 150px 105px at var(--gx) var(--gy),#57efffb0,var(--glass-water) 50%,transparent)
   }
   @keyframes glassRipple{
     from{--wave-r:0px}
     to{--wave-r:var(--wave-end);opacity:0}
+  }
+  /* 水纹独立于路由生命周期。快速点击后，原卡片即使被替换也能看完回弹。 */
+  .glassDrop{
+    position:fixed;pointer-events:none;z-index:2147483600;width:96px;height:96px;
+    margin:-48px;border-radius:50%;border:2px solid #ffffffec;
+    background:radial-gradient(circle,transparent 47%,#72e3ff38 59%,#38bfff8c 67%,#ffffffd6 70%);
+    box-shadow:0 0 0 1px #297af78c,0 2px 10px #277ad754,inset 1px 2px 4px #bcf5ff9c;
+    animation:glassDrop .54s cubic-bezier(.19,.76,.27,1) forwards!important
+  }
+  @keyframes glassDrop{
+    0%{opacity:1;transform:scale(.21,.16)}
+    44%{opacity:.84;transform:scale(1.04,.96)}
+    72%{opacity:.39;transform:scale(.91,1.04)}
+    100%{opacity:0;transform:scale(1.4)}
+  }
+  html[data-surface="glass"]:not([data-glass-live]) :is(.navlinks a,.kpCard,.kpTab,.wbStat,.wbSeg button,.noteLec,.learnLinks a,.btn:not(:disabled)):active{
+    box-shadow:inset 0 0 0 3px var(--primary),inset 0 4px 8px #2562b448
+  }
+
+  html[data-glass-optics] #app :is(.kpCard,.hcard,.card,.kpi,.wbStat,.kpTab)[data-gleam],
+  html[data-glass-optics] #app :is(.wbItem,.wbBar,.exPanel,.learnToday,.studyHome>section,.dashCard,.noteLineCard,.submissionRow)[data-lens]{
+    backdrop-filter:blur(4px) saturate(145%) url("#glassBevel")
+  }
+  html[data-glass-live] :is(.kpCard,.hcard,.card,.kpi,.wbStat,.learnLinks a,.noteLec)[data-gleam]::after{
+    opacity:1;border-width:2px;transition:none!important;
+    background:radial-gradient(ellipse 142px 104px at var(--gx) var(--gy),
+      #ffffff 5%,#6df4ff 35%,var(--shine-color) 71%,transparent)
+  }
+  html[data-glass-live] :is(.kpCard,.hcard,.card,.kpi,.wbStat,.learnLinks a,.noteLec)[data-gleam="light"]{
+    transform-origin:var(--gx) var(--gy);
+    transform:perspective(820px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.024);
+    transition:transform 95ms ease-out,box-shadow .18s!important
+  }
+  html[data-glass-live] :is(.navlinks a,.kpTab,.wbSeg button,.mobileTabs button)[data-gleam="light"]{
+    color:var(--primary);box-shadow:var(--glass-shadow);
+    background:linear-gradient(160deg,var(--glass-sheen),var(--glass-base));
+    transform:scale(1.05);transition:transform .14s ease-out!important
+  }
+  html[data-glass-live] :is(.navlinks,.wbSeg,.kpTabs,.mobileTabs)[data-glide]::before{
+    background:radial-gradient(ellipse at 20% 5%,var(--glass-glint),transparent 55%),
+      linear-gradient(120deg,light-dark(#79dcff,#1c4b84),light-dark(#c3d4ff,#523c99));
+    box-shadow:inset 0 1px 2px var(--glass-edge),inset 0 -2px 3px #206bcd50,0 4px 10px #17589a33
   }
 
   /* 选中块在导航栏底层伸展，不移动标签或改变焦点。 */
@@ -6258,7 +6329,7 @@ function openSettings(){
     + '<div class="glassFeedback">'
     + '<label>流动动效<select id="glassMotion" onchange="setAppearance(\'glassMotion\',this.value)">'+opts([['auto','跟随系统'],['full','完整'],['off','关闭']],a.glassMotion || 'auto')+'</select></label>'
     + '<label><input id="glassHaptics" type="checkbox" onchange="setAppearance(\'glassHaptics\',this.checked)"'+(a.glassHaptics === false ? '' : ' checked')+'>触感反馈</label>'
-    + '<span class="desc"><span class="reduced">系统已减少动态效果，可选“完整”开启动效。</span>'+(typeof navigator.vibrate === 'function' ? '支持振动的设备上，轻触切换或提交时会短振。' : '当前浏览器不支持振动。')+'</span></div></div>'
+    + '<span class="desc"><span class="reduced">系统已减少动态效果，可选“完整”开启动效。</span>'+(typeof navigator.vibrate === 'function' ? '鼠标点击有水纹与回弹，支持振动的触屏设备还会短振。' : '当前浏览器不支持振动。')+'</span></div></div>'
     + '<div class="settingsRow">'
     + '<div class="field"><label class="lb" for="appearanceTheme">主题</label><select id="appearanceTheme" onchange="setAppearance(\'theme\',this.value)">'+opts([['system','跟随系统'],['light','浅色 · 纸页'],['dark','深色 · 夜读']],a.theme || 'system')+'</select></div>'
     + '<div class="field"><label class="lb" for="appearanceSize">正文字号</label><select id="appearanceSize" onchange="setAppearance(\'size\',this.value)">'+opts([[15,'15 px'],[16,'16 px · 推荐'],[18,'18 px']],a.size || 16)+'</select></div>'
@@ -6488,12 +6559,71 @@ document.addEventListener('keydown', e => {
     'a.hcard','a.kpi','a.rcItem','a.kpCard','.kpTab','.fbtn','.grpHead','.wbStat','.wbSeg button',
     '.wbBtn','.wbGo','.wbChip','.wbLvl button','.wbItemStar','.learnLinks a','.learnChapter>summary',
     '.exItem>summary','.noteLec','.noteExtras a','.treePages a','.psideTile','.learn a.btn',
+    '.wbTitle a','.wbNote[data-act="edit"]','.wbEditorRow button','.exGo','.learn a[href]','.notesHeroR button',
     '.submissionRow summary','.submissionRow a','.calendarRow a','.toolCard a'
   ].join(',');
   const controls = entrances + ',button.btn,a.btn';
   const tactile = entrances + ',#btnSubmit,#btnRun,#lStart';
   const target = e => e.target.closest?.(controls) || null;
   let session, lastPulse = -Infinity;
+
+  // 凸面边缘把后方的颜色向内采样。位移图只生成一次，不在指针移动时重绘画布。
+  let bevelMap, waterMap;
+  function mountLens(signal){
+    if (!window.SVGFEDisplacementMapElement || !CSS.supports('backdrop-filter','url("#glassBevel")')) return;
+    try {
+      if (!bevelMap){
+        const canvas = document.createElement('canvas');
+        const w = canvas.width = 192, h = canvas.height = 96;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const image = ctx.createImageData(w,h);
+        for (let y=0; y<h; y++) for (let x=0; x<w; x++){
+          const i = (y*w+x)*4;
+          const u = (x+.5)/w*2-1, v = (y+.5)/h*2-1;
+          image.data[i] = 128 - 115*u**9;
+          image.data[i+1] = 128 - 115*v**7;
+          image.data[i+3] = 255;
+        }
+        ctx.putImageData(image,0,0);
+        bevelMap = canvas.toDataURL();
+        // 指针下的椭圆透镜，中间放大、外围回卷，边缘渐隐到卡片自身的折射。
+        for (let y=0; y<h; y++) for (let x=0; x<w; x++){
+          const i = (y*w+x)*4;
+          const u = (x+.5)/w*2-1, v = (y+.5)/h*2-1;
+          const r = Math.hypot(u,v);
+          const bend = 126*Math.sin(7*r - 1);
+          image.data[i] = 128 - bend*u;
+          image.data[i+1] = 128 - bend*v;
+          image.data[i+3] = 255*Math.min(1,(1-r)*5);
+        }
+        ctx.putImageData(image,0,0);
+        waterMap = canvas.toDataURL();
+      }
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns,'svg');
+      svg.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none';
+      svg.setAttribute('aria-hidden','true');
+      svg.innerHTML = '<filter id="glassBevel" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">'
+        + '<feImage width="100%" height="100%" preserveAspectRatio="none" result="edge"/>'
+        + '<feImage width="166" height="124" preserveAspectRatio="none" result="lens"/>'
+        + '<feComposite in="lens" in2="edge" operator="over" result="normal"/>'
+        + '<feDisplacementMap in="SourceGraphic" in2="normal" scale="38" xChannelSelector="R" yChannelSelector="G"/></filter>';
+      svg.querySelector('feImage').setAttribute('href',bevelMap);
+      const water = svg.querySelector('[result="lens"]');
+      water.setAttribute('href',waterMap);
+      document.body.append(svg);
+      root.setAttribute('data-glass-optics','');
+      signal.addEventListener('abort',()=>{
+        root.removeAttribute('data-glass-optics');
+        svg.remove();
+      });
+      return (x,y)=>{
+        water.setAttribute('x', Math.round(x)-83);
+        water.setAttribute('y', Math.round(y)-62);
+      };
+    } catch { /* 画布不可用时仍提供双色高光和按压反馈。 */ }
+  }
 
   // 只对可见区域前后约一行的卡片启用真实背景模糊，题表按章节分层。
   function watchSurfaces(signal){
@@ -6553,24 +6683,42 @@ document.addEventListener('keydown', e => {
     if (mode === 'off' || (!motion.matches && mode !== 'full')) return;
     root.setAttribute('data-glass-live','');
 
-    let lit, press, spring, frame, fade;
+    const refract = mountLens(signal);
+    // 面板空白区只反光。按压水纹仅响应有操作的控件，避开输入框和编辑器。
+    const panels = '.nav,.wbItem,.wbBar,.learnToday,.studyHome>section,.exPanel,.dashCard,.noteLineCard,'
+      + '.submissionRow,.calendarRow,.toolCard,.snippetCard,.learn>.learnFields,.toolMetrics,.setHead,.emptyStudy';
+    let lit, box, press, spring, frame, fade, drop, release;
     function clearLight(){
       clearTimeout(fade);
       cancelAnimationFrame(frame);
       if (!lit) return;
       delete lit.dataset.gleam;
-      for (const prop of ['--gx','--gy','--wave-end']) lit.style.removeProperty(prop);
+      delete lit.dataset.lens;
+      for (const prop of ['--gx','--gy','--wave-end','--rx','--ry']) lit.style.removeProperty(prop);
       lit = null;
     }
     function shine(el, x, y, wave = false){
       if (lit !== el) clearLight();
       if (!el?.isConnected) return;
-      const box = el.getBoundingClientRect();
+      // 在同一控件内按未倾斜时的位置计算，避免旋转后的包围盒把高光推离指针。
+      if (!lit) box = el.getBoundingClientRect();
+      const dx = x - box.left, dy = y - box.top;
       lit = el;
-      el.style.setProperty('--gx', Math.round(x - box.left) + 'px');
-      el.style.setProperty('--gy', Math.round(y - box.top) + 'px');
-      if (wave && !el.dataset.gleam) el.style.setProperty('--wave-end', Math.min(440,Math.ceil(Math.hypot(box.width,box.height)+20))+'px');
+      refract?.(dx,dy);
+      el.style.setProperty('--gx', Math.round(dx)+'px');
+      el.style.setProperty('--gy', Math.round(dy)+'px');
+      if (!el.matches(controls)){
+        if (!el.hasAttribute('data-lens')) el.dataset.lens = '';
+        return;
+      }
+      if (wave && !el.dataset.gleam)
+        el.style.setProperty('--wave-end',Math.min(340,Math.hypot(box.width,box.height)+20)+'px');
       if (!el.dataset.gleam) el.dataset.gleam = wave ? 'wave' : 'light';
+      if (el.dataset.gleam === 'light'){
+        const tilt = v => Math.max(-4,Math.min(4,v*8)).toFixed(2)+'deg';
+        el.style.setProperty('--rx',tilt(.5-dy/box.height));
+        el.style.setProperty('--ry',tilt(dx/box.width-.5));
+      }
     }
     function cancel(){
       press = null;
@@ -6581,7 +6729,7 @@ document.addEventListener('keydown', e => {
     listen('pointermove', e => {
       if (!e.isPrimary || (e.pointerType === 'touch' && !press)) return;
       if (e.buttons && !press) return;
-      const el = press?.el || target(e);
+      const el = press?.el || target(e) || e.target.closest?.(panels);
       if (!el || el.disabled) return clearLight();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => shine(el, e.clientX, e.clientY, !!press));
@@ -6594,25 +6742,46 @@ document.addEventListener('keydown', e => {
       const el = target(e);
       if (!e.isPrimary || e.button !== 0 || !el || el.disabled) return;
       shine(el, e.clientX, e.clientY, true);
-      // 以按下点为变形中心，轻触控件边缘也不会因缩小而丢失点击。
+      // 以接触点为中心按压，宽控件只做小幅形变。
       const origin = el.style.getPropertyValue('--gx')+' '+el.style.getPropertyValue('--gy');
-      press = {el, id:e.pointerId, origin};
-      if (el.clientWidth > 460) return;
-      spring = el.animate?.({scale:['1','.968 .948'], transformOrigin:[origin,origin]}, {duration:95,fill:'forwards',easing:'ease-out'});
+      const wide = el.clientWidth > 460;
+      const scale = wide ? '.992 .944' : '.932 .892';
+      press = {el, id:e.pointerId, origin, scale, wide};
+      spring = el.animate?.({scale:['1',scale], transformOrigin:[origin,origin]}, {duration:105,fill:'forwards',easing:'ease-out'});
     });
     listen('pointerup', e => {
       if (press?.id !== e.pointerId) return;
-      const {el,origin} = press;
+      const {el,origin,scale,wide} = press;
       press = null;
       cancelAnimationFrame(frame);
       spring?.cancel();
-      if (el.clientWidth <= 460) spring = el.animate?.({scale:['.968 .948','1.018 1.035','.994 .986','1'],
-        transformOrigin:[origin,origin],offset:[0,.42,.71,1]}, {duration:340,easing:'ease-out'});
-      fade = setTimeout(() => { spring = null; clearLight(); },550);
+      spring = el.animate?.({scale:[scale,wide?'1.004 1.04':'1.042 1.065','.983 .97','1.008 1.012','1'],
+        transformOrigin:[origin,origin],offset:[0,.32,.56,.78,1]}, {duration:420,easing:'ease-out'});
+      fade = setTimeout(cancel,540);
     });
+    function removeDrop(){
+      clearTimeout(release);
+      drop?.remove();
+      drop = null;
+    }
+    listen('click', e => {
+      const el = target(e);
+      if (!e.isTrusted || !e.detail || !el || el.disabled || e.button !== 0) return;
+      removeDrop();
+      drop = document.createElement('i');
+      drop.className = 'glassDrop';
+      drop.setAttribute('aria-hidden','true');
+      drop.style.left = e.clientX+'px';
+      drop.style.top = e.clientY+'px';
+      drop.addEventListener('animationend',removeDrop,{once:true});
+      release = setTimeout(removeDrop,650);
+      document.body.append(drop);
+    });
+    signal.addEventListener('abort',removeDrop);
     listen('pointercancel', cancel);
     listen('scroll', cancel);
     window.addEventListener('blur',cancel,{signal});
+    window.addEventListener('resize',cancel,{signal});
 
     // 仅观察导航选中状态，卡片和编辑器的 DOM 结构无需变化。
     const nav = document.querySelector('.navlinks');
