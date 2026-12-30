@@ -350,6 +350,14 @@ async function checkReviewViews(page, base) {
   ok('打开设置时弧光暂停', await page.evaluate(() =>
     ['::before','::after'].every(layer=>getComputedStyle(document.body,layer).animationPlayState === 'paused')));
   await page.evaluate(() => closeModal());
+  ok('标题移到卡片内部时仍绘制第一帧追光',await page.$eval('.kpCard',async el=>{
+    const title=el.querySelector('.kpName'), rect=title.getBoundingClientRect();
+    const options={bubbles:true,isPrimary:true,pointerType:'mouse',clientX:rect.left+6,clientY:rect.top+5};
+    title.dispatchEvent(new PointerEvent('pointermove',options));
+    title.dispatchEvent(new PointerEvent('pointerout',{...options,relatedTarget:title.parentElement}));
+    await new Promise(requestAnimationFrame);
+    return el.dataset.gleam==='light';
+  }));
   await page.hover('.kpCard');
   await page.waitForSelector('.kpCard[data-gleam]', {timeout:3000});
   ok('玻璃卡片的折射跟随指针，文字保持清晰', await page.$eval('.kpCard[data-gleam]', el => {
@@ -466,6 +474,44 @@ async function runOffline(browser) {
       document.querySelector('#glassMotion').value === 'full' && !document.querySelector('#glassHaptics').checked &&
       Object.keys(prefs).every(k => a[k] === prefs[k]);
   }, original));
+  // 四种配色不改主题偏好，学习组件和搜索只在玻璃外观启用。
+  await page.select('#appearanceTheme','light');
+  await page.click('[name=glassPalette][value=ocean]');
+  ok('深海黑暂用深色，保留原浅色偏好', await page.evaluate(() =>
+    document.documentElement.dataset.theme === 'dark' && document.querySelector('#appearanceTheme').disabled &&
+    JSON.parse(localStorage.getItem('pta.appearance')).theme === 'light'));
+  await page.click('[name=glassPalette][value=mint]');
+  ok('离开深海黑恢复原主题', await page.evaluate(() =>
+    document.documentElement.dataset.theme === 'light' && !document.querySelector('#appearanceTheme').disabled));
+  await page.click('[name=glassPalette][value=aurora]');
+  await page.reload({ waitUntil:'domcontentloaded' });
+  await waitApp(page,'.studyPulseMap');
+  ok('极光紫和学习热力图可在手机显示',await page.evaluate(() =>
+    document.documentElement.dataset.glassPalette === 'aurora' &&
+    document.querySelectorAll('.studyPulseMap [aria-current=date]').length === 1 &&
+    document.documentElement.scrollWidth <= innerWidth));
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await page.waitForSelector('#quickQuery',{visible:true});
+  await page.type('#quickQuery','PY-01');
+  ok('全局搜索按科目题号定位',await page.$eval('#quickResult0 b',b=>b.textContent === 'PY-01'));
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('ArrowDown');
+  ok('方向键移动搜索选项',await page.$eval('#quickQuery',el=>
+    el.getAttribute('aria-activedescendant') === 'quickResult1'));
+  await page.keyboard.press('Escape');
+  await page.click('#quickOpen');
+  await page.select('#quickKind','考点');
+  await page.waitForSelector('#quickResult0');
+  ok('点导航可检索考点',await page.$eval('#quickResult0 small',el=>el.textContent === '考点'));
+  await page.select('#quickKind','笔记');
+  await page.waitForSelector('#quickResult0');
+  ok('笔记索引加载后可检索',await page.$eval('#quickResult0 b',el=>el.textContent === '笔记'));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => openSettings());
+  await page.click('[name=glassPalette][value=ice]');
+  await page.select('#appearanceTheme','dark');
   await page.select('#glassMotion','off');
   await page.click('#glassHaptics');
   ok('关闭动效后触感仍能独立开启', await page.evaluate(() =>
@@ -478,6 +524,7 @@ async function runOffline(browser) {
     !document.documentElement.hasAttribute('data-surface') &&
     localStorage.getItem('pta.appearance')===JSON.stringify(prefs), original));
   await page.evaluate(() => closeModal());
+  ok('经典不显示玻璃搜索和学习热力图',await page.evaluate(()=>!document.querySelector('#quickOpen').offsetWidth && !document.querySelector('.studyPulseGrid')));
   await checkReviewViews(page, base);
   ok('离线全程没有 JS 抛错', errs.length === 0, errs.slice(0, 2).join(' | '));
   await page.close();
