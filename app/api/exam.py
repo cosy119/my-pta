@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import random
+import sqlite3
 from collections import defaultdict
 from typing import Any
 
@@ -130,38 +131,26 @@ def _pick_balanced(rows: list[dict], count: int) -> list[dict]:
 
 # ── 状态计算 ──────────────────────────────────────────────────────────
 
-def _status_map(uid: int, pids: list[int]) -> dict[int, dict]:
-    """这批题在该用户名下的最新战绩：最高分 + 是否 AC + 交过几次。"""
-    if not pids:
-        return {}
-    marks = ",".join("?" * len(pids))
-    rows = db.query(
-        f"SELECT problem_id, attempts, best_score, solved_at FROM mastery "
-        f"WHERE user_id = ? AND problem_id IN ({marks})", (uid, *pids))
-    return {int(r["problem_id"]): r for r in rows}
+def _status_map(conn: sqlite3.Connection, rid: int, uid: int) -> dict[int, tuple[str, int]]:
+    """只取本场已评测的最高分。普通练习、其他试卷和内部错误均不计入。"""
+    rows = conn.execute("""
+        SELECT s.problem_id, MAX(s.score) AS best, MAX(s.verdict='AC') AS solved
+        FROM exam_submissions es JOIN submissions s ON s.id=es.submission_id
+        WHERE es.run_id=? AND s.user_id=? AND s.verdict NOT IN ('pending','judging','IE')
+        GROUP BY s.problem_id
+    """, (rid, uid))
+    return {r["problem_id"]: ("AC" if r["solved"] else "WA", int(r["best"] or 0))
+            for r in rows}
 
 
-def _item_view(row: dict, st: dict | None, closed: bool) -> dict:
-    """一题在卷面上的样子。
-
-    ★ 开着的卷子：verdict/score 现算（去 mastery 查），做完一题刷新就能看到变化。
-      交过卷的卷子：读 exam_items 里的快照 —— 历史成绩不该因为之后又刷了一遍
-      这道题就悄悄变高。
-    """
+def _item_view(row: dict, st: tuple[str, int] | None, closed: bool) -> dict:
+    """已交卷只读快照，进行中的试卷只看本场提交。"""
     total = int(row["total_score"] or 0)
     if closed:
         verdict = row["verdict"] or "--"
         score = int(row["score"] or 0)
     else:
-        best = int((st or {}).get("best_score") or 0)
-        solved = bool((st or {}).get("solved_at"))
-        if solved or (total and best >= total):
-            verdict = "AC"
-        elif int((st or {}).get("attempts") or 0) > 0:
-            verdict = "WA"
-        else:
-            verdict = "--"
-        score = best
+        verdict, score = st or ("--", 0)
     return {
         "seq": int(row["seq"]),
         "id": int(row["problem_id"]),
@@ -195,7 +184,10 @@ def _load_run(rid: int, uid: int) -> dict:
         ORDER BY ei.seq
     """, (rid,))
     closed = bool(run["closed_at"])
-    st = {} if closed else _status_map(uid, [int(r["problem_id"]) for r in rows])
+    st = {}
+    if not closed:
+        with db.connect_ctx() as conn:
+            st = _status_map(conn, rid, uid)
     items = [_item_view(r, st.get(int(r["problem_id"])), closed) for r in rows]
     # 按考点出的卷子，卷面上统一显示那个考点的名字：
     # 一道题可能挂好几个考点，库里取的是排在最前的那个，按「树与二叉树」抽的题
@@ -345,22 +337,33 @@ def get_run(rid: int, user: dict = Depends(current_user)):
 @router.post("/exam/{rid}/close")
 def close_run(rid: int, user: dict = Depends(current_user)):
     uid = _uid(user)
-    run = _load_run(rid, uid)
-    if run["closed"]:
-        return run
-    # 逐行写快照：从这一刻起这次考试的分数就定死了
-    db.executemany(
-        "UPDATE exam_items SET verdict = ?, score = ? WHERE run_id = ? AND seq = ?",
-        [(x["verdict"], x["score"], rid, x["seq"]) for x in run["items"]])
-    db.execute("UPDATE exam_runs SET closed_at = ? WHERE id = ?", (db.now_iso(), rid))
+    # 交卷与本场提交串行；若判题还在进行，回滚关闭操作，避免把未完成的题冻结成零分。
+    with db.bulk() as conn:
+        changed = conn.execute(
+            "UPDATE exam_runs SET closed_at=? WHERE id=? AND user_id=? AND closed_at=''",
+            (db.now_iso(), rid, uid))
+        if changed.rowcount:
+            pending = conn.execute("""
+                SELECT 1 FROM exam_submissions es JOIN submissions s ON s.id=es.submission_id
+                WHERE es.run_id=? AND s.user_id=? AND s.verdict IN ('pending','judging') LIMIT 1
+            """, (rid, uid)).fetchone()
+            if pending:
+                raise HTTPException(status_code=409, detail="本场还有题目正在评测，请稍后再交卷")
+            status = _status_map(conn, rid, uid)
+            items = conn.execute("SELECT seq, problem_id FROM exam_items WHERE run_id=?",
+                                 (rid,)).fetchall()
+            conn.executemany(
+                "UPDATE exam_items SET verdict=?, score=? WHERE run_id=? AND seq=?",
+                [(*status.get(r["problem_id"], ("--", 0)), rid, r["seq"]) for r in items])
     return _load_run(rid, uid)
 
 
 @router.delete("/exam/{rid}")
 def delete_run(rid: int, user: dict = Depends(current_user)):
     uid = _uid(user)
-    n = db.execute("DELETE FROM exam_runs WHERE id = ? AND user_id = ?", (rid, uid))
-    db.execute("DELETE FROM exam_items WHERE run_id = ?", (rid,))
-    if not n:
-        raise HTTPException(status_code=404, detail="没有这份卷子")
+    with db.bulk() as conn:
+        removed = conn.execute("DELETE FROM exam_runs WHERE id=? AND user_id=?", (rid, uid))
+        if not removed.rowcount:
+            raise HTTPException(status_code=404, detail="没有这份卷子")
+        conn.execute("DELETE FROM exam_items WHERE run_id=?", (rid,))
     return {"ok": True}

@@ -32,17 +32,28 @@ MAX_CHARS = 380
 MIN_LEN, MAX_LEN = 8, 150
 
 LINE_BY_PREFIX = {"linux": "linux", "py": "py", "ds": "ds", "cpp": "cpp"}
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+FORMAT_TAG = re.compile(r"</?(?:a|br|em|strong|mark|span|kbd|code|sub|sup|u)(?:\s+[^<>]*)?/?>", re.I)
 
 
 def clean_line(raw: str) -> str:
-    s = raw.strip()
+    # 先收起行内代码，避免把模板参数、比较和乘方当成标记。保留代码内的空格。
+    snippets = []
+
+    def protect(match):
+        snippets.append(match.group(2))
+        return f"\0{len(snippets)-1}\0"
+
+    s = INLINE_CODE.sub(protect, raw.strip().replace("\0", ""))
     s = re.sub(r"^#{1,6}\s*", "", s)
     s = re.sub(r"^(?:>\s*)+", "", s)
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
-    s = re.sub(r"<[^>]+>", "", s)
-    s = s.replace("**", "").replace("==", "").replace("`", "")
+    s = FORMAT_TAG.sub("", s)
+    s = re.sub(r"\*\*(?=\S)(.+?)(?<!\s)\*\*", r"\1", s)
+    s = re.sub(r"(^|[：，。])\*\*(?=\S)", r"\1", s)  # 跨行加粗的起始标记
+    s = re.sub(r"(?<![\w=])==(?=\S)([^=]+?)(?<!\s)==(?![\w=])", r"\1", s)
     s = re.sub(r"\s+", " ", s).strip()
-    return s
+    return re.sub(r"\0(\d+)\0", lambda m: snippets[int(m.group(1))], s)
 
 
 def extract_points(md: str) -> list[str]:
@@ -76,11 +87,54 @@ def extract_points(md: str) -> list[str]:
     return out
 
 
+# 题目专用补充页独立于个人笔记库。只参与专题的精确匹配，避免改变原有检索排序。
+SUPPLEMENTS = {"cpp-greedy": ("贪心", "贪心"), "cpp-dp": ("DP", "动态规划")}
+
+
+def write_supplements(pages_dir: Path) -> None:
+    src = Path(__file__).resolve().parents[1] / "notes-src"
+    for slug, (_, topic) in SUPPLEMENTS.items():
+        md = (src / f"{slug}.md").read_text(encoding="utf-8")
+        page = dict(slug=slug, title=f"C++ 编程 · {topic}", line="cpp",
+                    kind="algorithm", crumb=["C++", topic], md=md)
+        (pages_dir / f"{slug}.json").write_text(
+            json.dumps(page, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def algorithm_cards(pg: dict) -> dict:
+    slug = pg["slug"]
+    prefix, _ = SUPPLEMENTS[slug]
+    cards = {}
+    for section in re.split(r"^## ", pg["md"], flags=re.M)[1:]:
+        title, _, body = section.partition("\n")
+        key = f"【{prefix}】{title}"
+        points = [clean_line(line[2:]) for line in body.splitlines() if line.startswith("- ")]
+        if not title or key in cards or len(points) != 3:
+            raise ValueError(f"专题标题重复或要点不完整 {key}")
+        cards[key] = dict(s=slug + "#" + title, t=title, l="cpp", p=points)
+    return cards
+
+
 def build_from_pages(pages: list[dict]) -> dict:
     items = []
+    algorithms = {}
+    # 部分 C++ 编程专题没有对应讲义，单独保留真实讲次目录作回退。
+    # 不把目录混入内容卡片，避免干扰其他题目的检索排名。
+    directories = {}
+    for pg in pages:
+        slug = pg.get("slug")
+        if pg.get("line") == "cpp" and slug and pg.get("lectureIndex") == slug:
+            title = f"C++ 第 {pg['lecture']} 讲 · {pg['lectureTitle']}（分节索引）"
+            directories[slug] = dict(s=slug, t=title, l="cpp", p=[])
     for pg in pages:
         slug = pg.get("slug", "")
+        if slug in SUPPLEMENTS:
+            algorithms.update(algorithm_cards(pg))
+            continue
         title = pg.get("title", "")
+        directory = directories.get(pg.get("lectureIndex"))
+        if directory and slug != directory["s"] and re.match(r"^\d+", title):
+            directory["p"].append(title)
         if any(k in title for k in ("分节索引", "习题", "下一讲预告")):
             continue
         line = pg.get("line") or LINE_BY_PREFIX.get(slug.split("-", 1)[0], "")
@@ -94,7 +148,7 @@ def build_from_pages(pages: list[dict]) -> dict:
             "l": line,
             "p": pts,
         })
-    return {"v": 1, "items": items}
+    return {"v": 1, "items": items, "directories": directories, "algorithms": algorithms}
 
 
 def main() -> int:
@@ -106,6 +160,8 @@ def main() -> int:
     if not src.is_dir():
         print("找不到", src)
         return 1
+    if src.resolve() == (DEFAULT_NOTES / "p").resolve():
+        write_supplements(src)
     pages = [json.loads(f.read_text(encoding="utf-8"))
              for f in sorted(src.glob("*.json"))]
     kp = build_from_pages(pages)

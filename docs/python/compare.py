@@ -152,8 +152,17 @@ def _norm_home(text: str) -> str:
     return _HOME_RE.sub("~", text)
 
 
-# 纯字母的短选项，如 -l / -a / -lah（两个横杠的长选项、带数字的 -9、单独的 - 都不匹配）
+# 仅归一化题库中已知不取参数、可交换顺序的短选项，与 web/judge_text.js 一致。
+# 同一命令下有多组冲突选项时只处理其中一组，例如 sort -nr 与 -hr。
+_FREE_FLAGS = {
+    "ls": "laAhditrR", "cp": "rpu", "rm": "rf", "grep": "Eivnro",
+    "df": "hiT", "du": "sh", "gzip": "dk", "ss": "ltnp", "netstat": "ltnp",
+    "iostat": "dxz", "nc": "zv", "rsync": "avz", "tr": "cd", "tar": "cxtzjJvr",
+    "sort": "nrh",
+}
 _SHORT_OPT_RE = re.compile(r"^-[A-Za-z]+$")
+_CMD_WORDS = re.compile(r"""(?:'[^']*'|"[^"]*"|[^'"\s]+)+|\S+""")
+
 
 # 引号包起来的整段（单引号 / 双引号，允许跨行）
 _QUOTED_RE = re.compile(r"'[^']*'|\"[^\"]*\"", re.S)
@@ -187,42 +196,40 @@ def _norm_oper(text: str) -> str:
 
 
 def _norm_cmd(text: str) -> str:
-    """命令行的宽容归一化：空白折叠 + 运算符对齐 + 相邻短选项合并 + 簇内字母排序。
-
-    为什么需要
-    ----------
-    `ls -la /etc`、`ls -al /etc`、`ls -l -a /etc` 是**同一件事**，
-    但按字面比会被判成三个不同答案 —— 命令题这样判会把人逼疯。
-
-    处理规则（只动「明显等价」的地方）
-    - 空白多少无所谓
-    - 引号外的 `;` `&&` `||` `|` 两边统一成一个空格（见 `_norm_oper`）
-    - 相邻的纯字母短选项合并：`-l -a` → `-la`
-    - 簇内字母排序并去重：`-lah` → `-ahl`，`-ll` → `-l`
-
-    **刻意不碰**的情况：`--long`（两个横杠）、`-9`（带数字）、`-k2`、单独的 `-`、
-    以及任何后面跟着参数的选项 —— 合并它们会把语义改掉
-    （比如 `head -n -10` 里的 `-n` 和 `-10`，合并了就成另一个意思了）。
-
-    ★ 运算符归一化必须**排在短选项合并之前**：`ls -l;ls -a` 先变成
-      `ls -l ; ls -a`，`-l` 和 `-a` 才不会被并成 `-al`
-      （它们是两条命令的选项，合并就把分号语义丢了）。
-
-    只在 `oneof` 口径（理论题 / 填空命令题）里使用，编程题的输出比对不受影响。
-    """
-    toks = _norm_oper(text).split()
+    """按命令归一化前导短选项，保留带参数的选项、引号内容和操作数。"""
+    toks = _CMD_WORDS.findall(_norm_oper(text))
     out: list[str] = []
     i = 0
     while i < len(toks):
-        if _SHORT_OPT_RE.match(toks[i]):
-            buf = ""
-            while i < len(toks) and _SHORT_OPT_RE.match(toks[i]):
-                buf += toks[i][1:]
-                i += 1
-            out.append("-" + "".join(sorted(set(buf))))
-            continue
-        out.append(toks[i])
+        cmd = toks[i]
+        out.append(cmd)
         i += 1
+        if len(out) > 1 and out[-2] not in (";", "&&", "||", "|"):
+            continue
+        allowed = _FREE_FLAGS.get(cmd)
+        if not allowed:
+            continue
+        flags = ""
+        while i < len(toks) and _SHORT_OPT_RE.fullmatch(toks[i]):
+            group = toks[i][1:]
+            # tar -czf 的 f 消耗下一个参数，-cfz 的 f 消耗 z，不能交换。
+            takes_file = cmd == "tar" and group.endswith("f")
+            if takes_file:
+                group = group[:-1]
+            if any(c not in allowed for c in group):
+                break
+            if cmd == "sort" and {"h", "n"} <= set(flags + group):
+                break
+            flags += group
+            i += 1
+            if takes_file:
+                if flags:
+                    out.append("-" + "".join(sorted(flags)))
+                    flags = ""
+                out.append("-f")
+                break
+        if flags:
+            out.append("-" + "".join(sorted(flags if cmd == "tar" else set(flags))))
     return " ".join(out)
 
 

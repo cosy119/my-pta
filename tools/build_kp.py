@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """考点映射的「体检 + 落库」工装。
 
-定义本体在 app/kp.py（KP_DEFS 那一段），这里只做两件事：
+定义本体在 app/kp.py（KP_DEFS 与 TITLE_KP），这里只做两件事：
   1. --report：算覆盖率、打印每科考点命中数、列出没挂上考点的标签
   2. --apply：调用 app.kp.rebuild() 把三张表全量重算一遍
 
@@ -30,13 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.kp import (  # noqa: E402
-    CHAPTER_PAT, KP_DEFS, SERIES, SUBJECTS, SUBJECT_NAME, build_index, pick_kp,
+    CHAPTER_PAT, KP_DEFS, SERIES, SUBJECTS, SUBJECT_NAME, build_index, match_problem,
 )
 
 
 def load_rows():
     from app import db
-    return [dict(r) for r in db.query("SELECT id, subject, tags FROM problems")]
+    return [dict(r) for r in db.query("SELECT id, subject, title, tags FROM problems")]
 
 
 def main() -> int:
@@ -65,11 +65,11 @@ def main() -> int:
             tags = []
         if not tags:
             no_tag[subj] += 1
-        hits = {k for k in (pick_kp(t, subj, idx) for t in tags) if k}
+        links, hits = match_problem(subj, r["title"], tags, idx)
         for k in hits:
             per_subj_kp[subj][k] += 1
         for t in tags:
-            if not pick_kp(t, subj, idx):
+            if t not in links:
                 unmapped[subj][t] += 1
         if hits:
             per_subj_hit[subj] += 1

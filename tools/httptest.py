@@ -56,16 +56,10 @@ if not wait_ready():
     print("服务没起来，先检查 uvicorn 是否启动成功")
     sys.exit(1)
 
-# ★ 这个脚本会真的写进去（提交、进度）。先问一句对面连的是哪个库，
-#   是真实库就大声说出来 —— 否则测试数据会悄悄混进你的刷题记录。
-try:
-    print("  " + _testdb.guard_live_db(req("GET", "/api/health")).replace("\n", "\n  "))
-except Exception as _e:  # noqa: BLE001
-    print("  （读 /api/health 失败，跳过数据库归属检查：%s）" % _e)
-
 # ---------------------------------------------------------------- 1 基础接口
 print("\n[1] 基础接口")
 h = req("GET", "/api/health")
+print("  " + _testdb.guard_live_db(h))
 check("/api/health 返回 ok", h.get("ok") is True, f"pending={h.get('pending')} db={h.get('db')}")
 
 m = req("GET", "/api/meta")
@@ -85,7 +79,7 @@ print("\n[2] 题目接口")
 pl = req("GET", "/api/problems")
 items = pl.get("items") or []
 check("题目列表非空", len(items) >= 2, f"{len(items)} 道")
-for p in items:
+for p in items[:3]:
     print(f"        #{p['id']} {p['title']}  用例 {p['testcase_count']}  状态 {p['status']}")
 
 pid = items[0]["id"]

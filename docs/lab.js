@@ -35,7 +35,7 @@ const CodeLab=(()=>{
   function run(){
     if(runState){toast('请等待当前实验完成或停止运行');return;}if(!draft.code.trim()){toast('请先输入代码');return;}if(draft.code.length>20000||draft.stdin.length>10000){toast('代码最多20,000字符，标准输入最多10,000字符','err');return;}
     persist();runState={runId:crypto.randomUUID(),at:Date.now(),lang:draft.lang,code:draft.code,stdin:draft.stdin,started:performance.now()};setBusy(true);document.getElementById('labStatus').textContent='正在准备 '+langs[draft.lang]+' 引擎并运行…';document.getElementById('labResult').replaceChildren();
-    try{worker=new Worker('lab-worker.js?v=20261023-1');worker.onmessage=({data:m})=>{if(m.type==='result')finish(m.result||{verdict:'IE',detail:'运行引擎未返回结果'});else if(m.type==='progress'&&active())document.getElementById('labStatus').textContent='正在加载或编译 C/C++ · '+m.value+'%';};worker.onerror=e=>{e.preventDefault();finish({verdict:'IE',detail:e.message||'运行引擎启动失败'});};timer=setTimeout(()=>finish({verdict:'IE',detail:'引擎准备或编译等待超过120秒，请检查加载状态后重试。'}),120000);worker.postMessage({lang:runState.lang,code:runState.code,stdin:runState.stdin});}
+    try{worker=new Worker('lab-worker.js?v=20261230p2');worker.onmessage=({data:m})=>{if(m.type==='result')finish(m.result||{verdict:'IE',detail:'运行引擎未返回结果'});else if(m.type==='progress'&&active())document.getElementById('labStatus').textContent='正在加载或编译 C/C++ · '+m.value+'%';};worker.onerror=e=>{e.preventDefault();finish({verdict:'IE',detail:e.message||'运行引擎启动失败'});};timer=setTimeout(()=>finish({verdict:'IE',detail:'引擎准备或编译等待超过120秒，请检查加载状态后重试。'}),120000);worker.postMessage({lang:runState.lang,code:runState.code,stdin:runState.stdin});}
     catch(e){finish({verdict:'IE',detail:String(e.message||e)});}
   }
   function stop(){if(runState)finish({verdict:'STOP',detail:'已主动停止本次实验'});}

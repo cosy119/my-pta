@@ -17,14 +17,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-
-const repo = process.cwd();
-const root = path.resolve(process.env.PTA_SITE_DIR || path.join(repo, 'docs'));
-const moduleDir = process.env.NODE_MODULES_DIR
-  || path.join(repo, 'experiments/pyodide-judge/node_modules');
-const require = createRequire(path.join(moduleDir, 'noop.js'));
-const puppeteer = require('puppeteer-core');
+import { siteDir as root, launchBrowser, newTestPage, openProblem } from './ui_browser.mjs';
 
 const bank = JSON.parse(fs.readFileSync(path.join(root, 'problems.json'), 'utf8'));
 const items = bank.items || [];
@@ -48,14 +41,11 @@ const server = http.createServer((req, res) => {
     res.end(data);
   });
 });
-await new Promise(r => server.listen(0, r));
+await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true, args: ['--no-sandbox'],
-});
-const page = await browser.newPage();
+const browser = await launchBrowser();
+const page = await newTestPage(browser);
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 
@@ -80,10 +70,7 @@ async function run(cmd) {
 }
 
 try {
-  await page.goto(base);
-  await page.evaluate(() => localStorage.clear());
-  await page.goto(base + '#/p/' + linuxP.id);
-  await page.waitForSelector('#linuxShell .shellIn');
+  await openProblem(page, base, linuxP.id, '#linuxShell .shellIn');
 
   /* ── 1. 终端存在且提示符对 ── */
   const ps1 = await page.$eval('#linuxShell .shellPs1', e => e.textContent);
@@ -122,8 +109,7 @@ try {
   check('重置后回到 ~ 且身份不变', /student@fedora\s+~/.test(ps3.replace(/\s+/g, ' ')), JSON.stringify(ps3));
 
   /* ── 8b. 多步命令题：高框 + 回车换行 / Ctrl+回车提交 ── */
-  await page.goto(base + '#/p/' + multiP.id);
-  await page.waitForSelector('#codeBox');
+  await openProblem(page, base, multiP.id, '#codeBox');
   const isMulti = await page.$eval('#codeBox', (e) => e.classList.contains('cmdMulti'));
   check('多步命令题用高一点的输入框', isMulti);
   const tip = await page.$eval('#codeBox', (e) => e.previousElementSibling.textContent);
@@ -137,8 +123,7 @@ try {
   check('多步题里回车是换行', val === 'cd /tmp\nls', JSON.stringify(val));
 
   /* ── 9. DS 题没有终端 ── */
-  await page.goto(base + '#/p/' + dsP.id);
-  await page.waitForSelector('#codeBox, .choiceList');
+  await openProblem(page, base, dsP.id, '#codeBox, .choiceList');
   check('数据结构题不出现终端面板', (await page.$('#linuxShell')) === null);
 
   check('页面无 JS 异常', errors.length === 0, errors.join(' | '));

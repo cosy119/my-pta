@@ -20,33 +20,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { siteDir as DOCS, launchBrowser, newTestPage } from './ui_browser.mjs';
 
-function loadDep(name, extra) {
-  const tries = [createRequire(import.meta.url)];
-  const dirs = [process.env.NODE_MODULES_DIR, ...(extra || [])].filter(Boolean);
-  for (const d of dirs) tries.push(createRequire(path.join(d, 'noop.js')));
-  for (const req of tries) {
-    try { return req(name); } catch (e) { /* 试下一个 */ }
-  }
-  console.error('找不到 ' + name + '。\n'
-    + '  装：npm install ' + name + '\n'
-    + '  然后：NODE_MODULES_DIR=<含它的目录> node tools/ui_e2e_local_judge.mjs');
-  process.exit(3);
-}
-const puppeteer = loadDep('puppeteer-core', [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
-
-const CHROME_PATHS = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
-const CHROME = CHROME_PATHS.find(p => fs.existsSync(p));
-if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
-
-const CWD = process.cwd();
-const DOCS = path.join(CWD, 'docs');
 const BANK = JSON.parse(fs.readFileSync(path.join(DOCS, 'problems.json'), 'utf8'));
 if (!BANK.items[0] || !BANK.items[0].cases) {
   console.error('docs/problems.json 里没有 cases，先跑：python tools/export_static.py --with-cases');
@@ -118,11 +93,18 @@ async function run() {
   const BASE = 'http://127.0.0.1:' + PORT + '/';
   const DL = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-dl-'));
 
-  const browser = await puppeteer.launch({
-    executablePath: CHROME, headless: 'new',
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
-  const page = await browser.newPage();
+  let browser;
+  try {
+    browser = await launchBrowser();
+    return await exercise(await newTestPage(browser), BASE, DL);
+  } finally {
+    await browser?.close();
+    srv.close();
+    fs.rmSync(DL, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+async function exercise(page, BASE, DL) {
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(String(e && e.message || e)));
   page.on('console', m => { if (m.type() === 'error') pageErrors.push('console: ' + m.text()); });
@@ -137,17 +119,20 @@ async function run() {
   /* ---------- [1] 站点起来，进入离线模式 ---------- */
   console.log('[1] 打开站点（没有后端 → 应进入离线模式）');
   await page.goto(BASE, { waitUntil: 'load' });
-  await page.waitForFunction(() => !(document.getElementById('app') || {}).innerHTML
-    || !document.getElementById('app').innerHTML.includes('正在加载'), { timeout: 30000 });
+  await page.waitForFunction(() => PROBLEMS.length > 0, { timeout: 30000 });
   check('判题脚本被浏览器真的执行（window.TextJudge 存在）',
     await page.evaluate(() => typeof window.TextJudge === 'object' && typeof window.TextJudge.judgeTextProblem === 'function'));
-  const banner = await page.$eval('.banner.warn', el => el.textContent).catch(() => '');
-  check('显示了离线横幅', !!banner, banner.slice(0, 60));
-  const nLocal = await page.evaluate(() => {
-    const m = /(\d+)\s*道理论题/.exec(document.querySelector('.banner.warn').textContent || '');
-    return m ? +m[1] : -1;
+  await waitBooted(page);
+  check('显示浏览器判题标识', await page.$eval('#offlineTag', el => el.textContent.trim() === '浏览器判题'));
+  // 首屏只载入轻索引。按真实做题流程加载科目包和拆出的测试点，再和完整产物比对。
+  const nLocal = await page.evaluate(async () => {
+    const subjects = new Set(PROBLEMS.filter(p => p.line === 'text').map(p => p.subject));
+    for (const subject of subjects) await ensureSubject(subject);
+    const theory = PROBLEMS.filter(p => p.line === 'text');
+    for (const problem of theory.filter(p => p.cases_split)) await ensureCases(problem);
+    return theory.filter(p => p.cases?.length).length;
   });
-  check('横幅里现算出「' + EXPECT_LOCAL + ' 道理论题可本地判」',
+  check('离线题库中有「' + EXPECT_LOCAL + ' 道理论题可本地判」',
     nLocal === EXPECT_LOCAL, String(nLocal));
   check('非理论题不会混进来（另有 ' + (BANK.count - EXPECT_LOCAL) + ' 道代码题）',
     nLocal < BANK.count, nLocal + ' < ' + BANK.count);
@@ -165,7 +150,7 @@ async function run() {
   await page.click('#codeBox');
   await page.type('#codeBox', 'WRONG_ANSWER_ZZZ');
   await page.click('#btnSubmit');
-  await sleep(300);
+  await page.waitForFunction(() => document.querySelector('#resultBox')?.textContent.includes('答案错误'));
   check('错答案显示「答案错误」',
     (await page.$eval('#resultBox', el => el.textContent)).includes('答案错误'));
 
@@ -173,7 +158,7 @@ async function run() {
   await page.click('#codeBox');
   await page.type('#codeBox', good);
   await page.click('#btnSubmit');
-  await sleep(400);
+  await page.waitForFunction(() => document.querySelector('#resultBox')?.textContent.includes('答案正确'));
   const res = await page.$eval('#resultBox', el => el.textContent);
   check('正确答案显示「答案正确」', res.includes('答案正确'), res.slice(0, 50));
   check('拿到满分 ' + fill.total_score, res.includes(fill.total_score + ' / ' + fill.total_score), res.slice(0, 60));
@@ -187,7 +172,7 @@ async function run() {
   await page.click('#codeBox');
   await page.type('#codeBox', 'ALSO_WRONG_QQQ');
   await page.click('#btnSubmit');
-  await sleep(400);
+  await page.waitForFunction(() => document.querySelector('#resultBox')?.textContent.includes('答案错误'));
   const prog2 = await page.evaluate(() => JSON.parse(localStorage.getItem('pta.localProgress') || '{}'));
   check('★ 真浏览器里：答对后再答错，最高分也没被冲掉',
     (prog2[fill.id] || {}).best_score === fill.total_score, JSON.stringify(prog2[fill.id]));
@@ -208,7 +193,7 @@ async function run() {
     idx >= 0 && idx < mc.choices.length, letter);
   await page.click('#choiceList .choice:nth-child(' + (idx + 1) + ')');
   await page.click('#btnSubmit');
-  await sleep(350);
+  await page.waitForFunction(() => document.querySelector('#resultBox')?.textContent.includes('答案正确'));
   const res2 = await page.$eval('#resultBox', el => el.textContent);
   check('单选题选对判「答案正确」', res2.includes('答案正确'), res2.slice(0, 50));
   check('单选题满分 ' + mc.total_score, res2.includes(mc.total_score + ' / ' + mc.total_score), res2.slice(0, 60));
@@ -252,28 +237,33 @@ async function run() {
   await page.waitForSelector('#impFile', { timeout: 10000 });
   const input = await page.$('#impFile');
   await input.uploadFile(dlFile);
-  await sleep(1200);
+  await page.waitForSelector('#importTitle', { visible: true });
+  check('预览阶段尚未改写进度', await page.evaluate(() =>
+    !Object.keys(JSON.parse(localStorage.getItem('pta.localProgress') || '{}')).length));
+  await page.click('#modalHost button[onclick*="applyImport"]');
+  await page.waitForFunction(id => JSON.parse(localStorage.getItem('pta.localProgress') || '{}')[id]
+    && !document.querySelector('#importTitle'), { timeout: 15000 }, fill.id);
   const prog3 = await page.evaluate(() => JSON.parse(localStorage.getItem('pta.localProgress') || '{}'));
   check('导入后进度回来了', (prog3[fill.id] || {}).best_score === fill.total_score,
     JSON.stringify(prog3[fill.id]));
   /* ★ 断言「包里有几道题就该回来几分」——之前只断言其中一道，是把对的当成错的。
-     导出时已解了填空题和单选题两道（各 10 分），所以导入后应该是 20。 */
+     填空题与单选题的分值都从本次导出读取。 */
   const expectTotal = bundle
     ? Object.keys(bundle.local).reduce((a, k) => a + (parseInt(bundle.local[k].best_score || 0, 10) || 0), 0)
     : fill.total_score;
+  // 合并进度完成后 refreshAll() 还要异步重建目录和顶栏。
+  await page.waitForFunction(previous => document.querySelector('#navScore')?.textContent.trim() !== previous,
+    { timeout: 15000 }, navCleared);
   const navBack = await page.$eval('#navScore', el => el.textContent.trim());
   check('导入后顶栏总分 = 包里所有题的分数之和（' + expectTotal + '）',
     navBack === expectTotal + ' / ' + BANK.total_score + ' 分', navBack);
-  check('导入的是整份备份，不止一道题',
-    bundle && Object.keys(bundle.local).length >= 2, bundle ? Object.keys(bundle.local).length + ' 道' : '');
+  check('整份备份的成绩和作答次数均恢复', bundle && Object.keys(bundle.local).length >= 2
+    && Object.entries(bundle.local).every(([id, item]) => prog3[id]?.best_score === item.best_score
+      && prog3[id]?.attempts === item.attempts), bundle ? Object.keys(bundle.local).length + ' 道' : '');
 
   /* ---------- [7] 没报错 ---------- */
   const errs = pageErrors.filter(e => !/favicon|404 \(Not Found\)|Failed to load resource/.test(e));
   check('全程没有 JS 异常', errs.length === 0, errs.slice(0, 3).join(' | '));
-
-  await browser.close();
-  srv.close();
-  fs.rmSync(DL, { recursive: true, force: true });
 
   console.log('\n' + '='.repeat(66));
   console.log('通过 ' + PASS + ' 项，失败 ' + FAIL.length + ' 项');

@@ -30,18 +30,30 @@ const LearnTools = (() => {
       job.status='done';job.verdict=r.verdict;job.finished=Date.now();
       s.review??={};const days=r.verdict==='AC'?Math.min(30,(s.review[j.pid]?.days||1)*2):1;
       s.review[j.pid]={wrong:r.verdict!=='AC',days,due:dateKey(Date.now()+days*86400000),at:Date.now(),streak:r.verdict==='AC'?((s.review[j.pid]?.streak||0)+1):0,res:r.verdict};
-      const result={verdict:r.verdict,score:r.score,max_score:r.max_score,cases:r.cases||[],message:r.message||'',answer:j.code,jobId:j.id};
+      if(!j.round)return;
+      const result=Learning.compactResult({verdict:r.verdict,score:r.score,max_score:r.max_score,cases:r.cases||[],message:r.message||'',answer:j.code,jobId:j.id,lang:j.lang,interpreter:j.interpreter});
       if(String(s.session?.started)===String(j.round))s.session.results[j.pid]=result;
       const archived=s.history?.find(x=>String(x.id)===String(j.round));if(archived)archived.results[j.pid]=result;
     });
     if(Learning.pushReviews)Learning.pushReviews([j.pid]);
     refreshJobs();
   }
-  function createJob(p,code,lang,round,mode){
-    const id=crypto.randomUUID();const j={id,pid:p.id,code:String(code),lang:lang||'text',round:round?String(round):'',mode:mode||'local',status:'queued',owner:tabId,created:Date.now()};
-    update(s=>{s.jobs??={};s.jobs[id]=j;});return j;
+  function makeJob(p,code,lang,round,interpreter,examRunId){
+    return {id:crypto.randomUUID(),pid:p.id,code:String(code),lang:lang||'text',interpreter,
+      round:round?String(round):'',mode:OFFLINE?'local':'backend',status:'queued',owner:tabId,created:Date.now(),
+      ...(examRunId?{exam_run_id:examRunId}:{})};
   }
-  async function problem(id){return OFFLINE?localProblem(Number(id)):await api('/api/problems/'+Number(id));}
+  async function problem(id){
+    if(!OFFLINE)return api('/api/problems/'+Number(id));
+    let p=localProblem(Number(id));
+    if(p&&BANK_SPLIT){
+      // 统一交卷时可能只加载了当前科目，其他题的用例也要按需补齐。
+      await ensureSubject(p.subject);
+      p=localProblem(Number(id));
+      p=await ensureCases(p);
+    }
+    return p;
+  }
   async function perform(j){
     if(inflight.has(j.id)||data().jobs?.[j.id]?.status==='done')return;
     inflight.add(j.id);const beat=()=>{try{localStorage.setItem(heartbeatKey,String(Date.now()));}catch{}};beat();const pulse=setInterval(beat,5000);update(s=>{s.jobs[j.id].owner=tabId;s.jobs[j.id].status='running';delete s.jobs[j.id].error;});refreshJobs();
@@ -49,7 +61,7 @@ const LearnTools = (() => {
       const p=await problem(j.pid);if(!p)throw Error('题目已不存在');let r;
       if(j.mode==='backend'){
         let sid=j.submissionId;
-        if(!sid){const initial=await api('/api/submissions',{method:'POST',body:{problem_id:j.pid,code:j.code,lang:j.lang,interpreter:j.interpreter||(j.lang==='text'?'text':j.lang==='python'?'py313':j.lang==='c'?'gcc':'gpp')}});sid=initial.id;update(s=>{s.jobs[j.id].submissionId=sid;s.jobs[j.id].status='polling';});}
+        if(!sid){const initial=await api('/api/submissions',{method:'POST',body:{problem_id:j.pid,code:j.code,lang:j.lang,exam_run_id:j.exam_run_id,interpreter:j.interpreter||(j.lang==='text'?'text':j.lang==='python'?'py313':j.lang==='c'?'gcc':'gpp')}});sid=initial.id;update(s=>{s.jobs[j.id].submissionId=sid;s.jobs[j.id].status='polling';});}
         for(let n=0;n<120;n++){r=await api('/api/submissions/'+sid+'?with_cases=1');if(!['pending','judging'].includes(r.verdict))break;await new Promise(resolve=>setTimeout(resolve,1000));}
         if(r?.problem_id&&Number(r.problem_id)!==j.pid)throw Error('回执题目与任务不一致，请检查后端连接');if(!r||['pending','judging'].includes(r.verdict))throw Error('等待评测结果超时，可重试查询');
       }else if(p.line==='text')r=TextJudge.judgeTextProblem(p,j.code);
@@ -70,32 +82,35 @@ const LearnTools = (() => {
   function enqueue(j){serial=serial.catch(()=>{}).then(()=>perform(j));return serial;}
   async function submitCurrent(){
     if(!Learning.canEdit()){toast('本场考试在其他标签页，请先接管');return;}
-    const s=data().session;if(s?.exam&&!s.done&&Date.now()>=s.deadline){Learning.finish(true);return;}
+    const s=Learning.roundFor(CUR?.id);if(s?.exam&&Date.now()>=s.deadline){Learning.finish(true);return;}
     const p=CUR;if(!p)return;const code=p.line==='text'?readTheoryAnswer():codeValue();if(!code?.trim())return;
     Learning.capture();const lang=p.line==='text'?'text':document.getElementById('langSel')?.value||(p.line==='python'?'python':'cpp');
-    const round=s&&!s.done&&s.ids.includes(p.id)?s.started:'';
+    const round=s?.started;
     if(Object.values(data().jobs||{}).some(j=>j.pid===p.id&&jobBusy(j))){toast('这道题已有评测任务，请等待结果');return;}
-    const j=createJob(p,code,lang,round,OFFLINE?'local':'backend');
-    j.interpreter=document.getElementById('interpSel')?.value;update(st=>st.jobs[j.id].interpreter=j.interpreter);
+    const j=makeJob(p,code,lang,round,document.getElementById('interpSel')?.value,window.examRunForProblem?.(p.id));
+    if(!update(st=>{st.jobs??={};st.jobs[j.id]=j;}))return;
     const button=document.getElementById('btnSubmit');if(button)button.disabled=true;
     document.getElementById('resultBox').innerHTML=verdictHtml('pending','已加入评测队列，离开后结果仍会保存','');return enqueue(j);
   }
   function retryJob(id){const j=data().jobs?.[id];if(!j||inflight.has(id))return;update(s=>s.jobs[id].status='queued');enqueue(j);tasks();}
-  function queueExam(s){
-    const jobs=[];for(const id of s.ids){const a=s.answers?.[id];if(!a?.text?.trim())continue;const existing=s.results?.[id];if(existing?.answer===a.text)continue;
+  function planExam(s){
+    const jobs=[];for(const id of s.ids){const a=s.answers?.[id];if(!a?.text?.trim())continue;const existing=s.results?.[id];
+      if(existing?.answer===a.text&&existing.lang===a.lang&&existing.interpreter===a.interpreter)continue;
       if(Object.values(data().jobs||{}).some(j=>String(j.round)===String(s.started)&&j.pid===id&&jobBusy(j)))continue;
-      const p=localProblem(id)||PROBLEMS.find(x=>x.id===id);if(!p)continue;
-      const lang=p.line==='text'?'text':a.lang||(p.line==='python'?'python':'cpp');jobs.push(createJob(p,a.text,lang,s.started,OFFLINE?'local':'backend'));
+      const p=localProblem(id)||PROBLEMS.find(x=>x.id===id);if(!p)return null;
+      const lang=p.line==='text'?'text':a.lang||(p.line==='python'?'python':'cpp');
+      jobs.push(makeJob(p,a.text,lang,s.started,a.interpreter));
     }
-    setTimeout(()=>jobs.forEach(enqueue),0);
+    return jobs;
   }
+  function queueExam(jobs){setTimeout(()=>jobs.forEach(enqueue),0);}
   function tasks(){
     const jobs=Object.values(data().jobs||{}).sort((a,b)=>b.created-a.created);
     shell('评测任务', '<p class="hintline">评测与练习轮次绑定，交卷后仍会补回成绩。页面关闭会中断本地任务，再次打开可手动重试。</p>'+(jobs.length?jobs.map(j=>'<article class="toolCard"><a href="#/p/'+j.pid+'">'+E(title(j.pid))+'</a><p>'+E({queued:'排队中',running:'评测中',polling:'等待后端结果',done:label(j.verdict),failed:'未完成',interrupted:'已中断'}[j.status]||j.status)+' · '+E(new Date(j.created).toLocaleString())+'</p>'+(j.error?'<p>'+E(j.error)+'</p>':'')+(['failed','interrupted'].includes(j.status)?action('重试',"retryJob('"+j.id+"')"):'')+(j.round?link('查看本轮结果','#/learn/results/'+j.round):'')+'</article>').join(''):'<p>还没有评测任务。</p>'));
   }
   function decorate(){
     if(SET.view!=='p'||!CUR||!document.querySelector('.ptitle'))return;
-    const s=data().session;
+    const s=Learning.roundFor(CUR.id);
     let status=document.getElementById('toolJobStatus');
     if(!status){status=document.createElement('div');status.id='toolJobStatus';status.setAttribute('role','status');document.getElementById('btnRow')?.after(status);}
     const active=Object.values(data().jobs||{}).filter(j=>j.pid===CUR.id&&jobBusy(j));const text=active.length?'已有评测任务，正在等待结果。交卷后成绩仍会补回。':'';if(status.textContent!==text)status.textContent=text;
@@ -146,8 +161,9 @@ const LearnTools = (() => {
     shell('学习周报与薄弱分析','<div class="btnrow">'+link('近7天','#/learn/stats?days=7')+link('近30天','#/learn/stats?days=30')+'</div><div class="toolMetrics"><p><b>'+total.submissions+'</b> 次有效提交</p><p><b>'+total.problems+'</b> 道练习题</p><p><b>'+(total.submissions?Math.round(total.accepted/total.submissions*100)+'%':'—')+'</b> 作答正确率</p>'+(total.active!==null?'<p><b>'+total.active+'</b> 天有练习</p>':'')+'</div><p class="hintline">'+scope+'，每次提交计一次；环境失败不计入正确率，不以历史最高分代替最近表现。科目与题型分布读的是本机保留的提交明细。</p><h2>科目分布</h2>'+(Object.keys(groups).length?Object.entries(groups).map(([k,g])=>'<p>'+E(Learning.subjectName(k))+' · '+g.attempts+'次 · '+Math.round(g.ac/g.attempts*100)+'%正确</p>').join(''):'<p class="hintline">还没有有效提交，<a href="#/learn">开始一组练习</a>后查看科目分布。</p>')+'<h2>题型分布</h2>'+(Object.keys(types).length?Object.entries(types).map(([key,g])=>'<p>'+E(key)+' · '+g.attempts+'次 · '+Math.round(g.ac/g.attempts*100)+'%正确</p>').join(''):'<p class="hintline">完成练习后，这里会展示各题型的作答表现。</p>')+'<h2>反复出错的题</h2>'+(repeated.map(([id,n])=>'<p><a href="#/p/'+id+'">'+E(title(id))+'</a> · '+n+'次未通过</p>').join('')||'<p>当前时间范围内没有重复错题。</p>')+'<h2>每日练习</h2><table class="ptable"><thead><tr><th>日期</th><th>提交</th><th>答对</th><th>题数</th></tr></thead><tbody>'+daily+'</tbody></table>');
   }
   function calendar(){
+    const index=Learning.studyIndex();
     const limit=data().plan?.dailyLimit||20,today=todayKey(),groups={};for(let i=0;i<14;i++)groups[dateKey(Date.now()+i*86400000)]=[];
-    for(const p of PROBLEMS){const r=data().review?.[p.id];const k=r?(String(r.due||'').slice(0,10)||today):(Learning.due(p)?today:'');if(k&&k<=today)groups[today].push(p);else if(groups[k])groups[k].push(p);}
+    for(const p of PROBLEMS){const r=data().review?.[p.id];const k=r?(String(r.due||'').slice(0,10)||today):(index.due(p)?today:'');if(k&&k<=today)groups[today].push(p);else if(groups[k])groups[k].push(p);}
     const completed=Object.values(data().review||{}).filter(r=>r.at&&dateKey(r.at)===today).length;
     shell('复习日历','<p>今天已复习 '+completed+' 题 / 每日目标 '+limit+' 题，可继续加练。</p><label>每日目标（也是单轮上限） <input id="dailyLimit" type="number" min="1" max="100" value="'+limit+'"></label>'+action('保存安排','savePlan()')+'<p class="hintline">今天含已逾期题；每轮按设定数量分批练习，不改变最高成绩。</p>'+Object.entries(groups).map(([day,ps])=>'<section><h2>'+day+' · '+ps.length+'题</h2>'+ps.slice(0,100).map(p=>'<div class="calendarRow"><a href="#/p/'+p.id+'">'+E(p.title)+'</a>'+action(String(data().review?.[p.id]?.due||'')>today?'延后一天':'明天再看','snooze('+p.id+')')+action('已掌握，30天后','mastered('+p.id+')')+'</div>').join('')+(ps.length>100?'<p>前100题已展示，可通过今日复习分批完成。</p>':'')+'</section>').join(''));
   }
@@ -178,13 +194,54 @@ const LearnTools = (() => {
   function printSetup(){
     shell('打印复习单','<p>可打印为A4，或在浏览器打印窗口另存为PDF。每份最多100题。</p><div class="learnFields"><label>范围<select id="printScope"><option value="wrong">最近答错</option><option value="star">收藏题</option><option value="chapter">按章节</option><option value="round">最近一轮错题</option></select></label><label>科目<select id="printSubject"><option value="all">全部</option>'+Learning.subjects().map(k=>'<option value="'+E(k)+'">'+E(Learning.subjectName(k))+'</option>').join('')+'</select></label><label>章节<select id="printChapter"><option value="all">全部章节</option>'+[...new Set(PROBLEMS.map(p=>p.source_section).filter(Boolean))].map(x=>'<option>'+E(x)+'</option>').join('')+'</select></label><label><input type="checkbox" id="printAnswers">附答案与自己的错因（另起一页）</label></div>'+action('打开打印预览','printSheet()')+'<p class="hintline">理论题有参考答案时展示参考答案；编程题展示上次提交并明确标注，不将个人代码当作标准解。</p>');
   }
-  function printSheet(){
+  // 轻索引没有题面。静态版每科只取一次分片，在线版分批请求详情，
+  // 不为打印题面额外下载大体积隐藏测试点。
+  async function printProblems(items,answers){
+    const list=[];
+    if(OFFLINE){
+      await Promise.all([...new Set(items.map(p=>p.subject))].map(sub=>ensureSubject(sub)));
+      for(const item of items){
+        const full=localProblem(item.id);
+        list.push(answers&&full?.line==='text'?await ensureCases(full):full);
+      }
+    }else{
+      for(let i=0;i<items.length;i+=5){
+        list.push(...await Promise.all(items.slice(i,i+5).map(p=>problem(p.id))));
+      }
+    }
+    for(let i=0;i<list.length;i++){
+      const p=list[i],item=items[i];
+      if(!p||p.id!==item.id||!p.statement_md?.trim()||
+         ((item.is_choice||p.is_choice)&&!p.choices?.length)){
+        throw Error('题面或选项未加载完整，请重试');
+      }
+    }
+    return list;
+  }
+  async function printSheet(){
     const val=id=>document.getElementById(id).value,scope=val('printScope'),round=data().history?.[0];
-    const ps=PROBLEMS.filter(p=>(val('printSubject')==='all'||p.subject===val('printSubject'))&&(val('printChapter')==='all'||p.source_section===val('printChapter'))&&({wrong:Learning.wrong(p),star:isStarred(p),chapter:true,round:round?.ids.includes(p.id)&&round.results?.[p.id]?.verdict!=='AC'}[scope]));
-    if(!ps.length){toast('没有符合条件的题目');return;}const list=ps.slice(0,100),w=window.open('about:blank','_blank');if(!w){toast('请允许打开打印预览窗口');return;}
+    const subject=val('printSubject'),chapter=val('printChapter'),answers=document.getElementById('printAnswers').checked;
+    const index=Learning.studyIndex();
+    const matches={wrong:index.wrong,star:index.star,chapter:()=>true,
+      round:p=>round?.ids.includes(p.id)&&round.results?.[p.id]?.verdict!=='AC'}[scope];
+    const ps=PROBLEMS.filter(p=>(subject==='all'||p.subject===subject)
+      &&(chapter==='all'||p.source_section===chapter)&&matches(p));
+    if(!ps.length){toast('没有符合条件的题目');return;}
+    // 用户点击时立即创建窗口，异步获取题面后才生成可打印的内容。
+    const w=window.open('about:blank','_blank');
+    if(!w){toast('请允许打开打印预览窗口');return;}
+    w.document.body.textContent='正在加载复习单…';
+    let list;
+    try{list=await printProblems(ps.slice(0,100),answers);}
+    catch(e){
+      const message='复习单生成失败，请检查题库连接后重试。';
+      if(!w.closed)w.document.body.textContent=message;
+      toast(message,'err');return;
+    }
+    if(w.closed)return;
     let html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>学习复习单</title><style>body{font:15px/1.8 "Microsoft YaHei",sans-serif;margin:24px;color:#222}article{break-inside:avoid;border-bottom:1px solid #ccc;padding:14px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f5f5;padding:10px}h1{font-size:24px}button{padding:10px}small{color:#666}.answers{break-before:page}@page{size:A4;margin:18mm}@media print{button{display:none}body{margin:0}}</style><body><button onclick="window.print()">打印 / 另存为PDF</button><h1>学习复习单</h1><p>'+list.length+'题'+(ps.length>100?'（范围共'+ps.length+'题，本次取前100题）':'')+'</p>';
-    html+=list.map((p,i)=>{const full=localProblem(p.id)||p;return '<article><h2>'+(i+1)+'. '+E(p.title)+'</h2>'+mdRender(full.statement_md||'')+[['输入格式',full.input_format],['输出格式',full.output_format],['数据范围',full.constraints_md]].filter(([,v])=>v).map(([k,v])=>'<h3>'+k+'</h3>'+mdRender(v)).join('')+(full.samples||[]).map((c,n)=>'<h3>样例'+(n+1)+'</h3><p>输入</p><pre>'+E(c.stdin||'')+'</pre><p>输出</p><pre>'+E(c.expected_stdout??c.stdout??c.expected??'')+'</pre>').join('')+(full.choices||[]).map((c,k)=>'<p>'+String.fromCharCode(65+k)+'. '+E(c)+'</p>').join('')+'<p>我的答案：________________________________________________</p></article>';}).join('');
-    if(document.getElementById('printAnswers').checked)html+='<section class="answers"><h1>答案与错因</h1>'+list.map((p,i)=>{const full=localProblem(p.id)||p,last=localSubmissions().find(x=>x.problem_id===p.id);const expected=full.line==='text'?(full.testcases||full.cases||[]).map(c=>c.expected_stdout??c.expected).filter(x=>x!=null).join(' / '):'';return '<article><h2>'+(i+1)+'. '+E(p.title)+'</h2>'+(expected?'<p>参考答案：'+E(expected)+'</p>':'')+(last?'<p>上次作答（不代表标准答案）：</p><pre>'+E(last.code)+'</pre>':'<p>暂无可展示答案，请回网站查看评测。</p>')+'<p>我的错因：'+E(noteOf(p.id)||'未填写')+'</p></article>';}).join('')+'</section>';
+    html+=list.map((p,i)=>{const full=p;return '<article><h2>'+(i+1)+'. '+E(p.title)+'</h2>'+mdRender(full.statement_md||'')+[['输入格式',full.input_format],['输出格式',full.output_format],['数据范围',full.constraints_md]].filter(([,v])=>v).map(([k,v])=>'<h3>'+k+'</h3>'+mdRender(v)).join('')+(full.samples||[]).map((c,n)=>'<h3>样例'+(n+1)+'</h3><p>输入</p><pre>'+E(c.stdin||'')+'</pre><p>输出</p><pre>'+E(c.expected_stdout??c.stdout??c.expected??'')+'</pre>').join('')+(full.choices||[]).map((c,k)=>'<p>'+String.fromCharCode(65+k)+'. '+E(c)+'</p>').join('')+'<p>我的答案：________________________________________________</p></article>';}).join('');
+    if(answers)html+='<section class="answers"><h1>答案与错因</h1>'+list.map((p,i)=>{const full=p,last=index.latest(p.id);const expected=full.line==='text'?(full.testcases||full.cases||[]).map(c=>c.expected_stdout??c.expected).filter(x=>x!=null).join(' / '):'';return '<article><h2>'+(i+1)+'. '+E(p.title)+'</h2>'+(expected?'<p>参考答案：'+E(expected)+'</p>':'')+(last?'<p>上次作答（不代表标准答案）：</p><pre>'+E(last.code)+'</pre>':'<p>暂无可展示答案，请回网站查看评测。</p>')+'<p>我的错因：'+E(index.mark(p).note||'未填写')+'</p></article>';}).join('')+'</section>';
     w.document.open();w.document.write(html+'</body></html>');w.document.close();
   }
   function closePreview(){importFile=null;importData=null;closeModal();}
@@ -193,6 +250,7 @@ const LearnTools = (() => {
     const file=ev?.target?.files?.[0];if(!file)return;
     try{
       const incoming=JSON.parse(await file.text());if(incoming.kind!=='my-pta-progress'||!incoming.local||typeof incoming.local!=='object'||Array.isArray(incoming.local))throw Error('这不是有效的进度备份');
+      await ProgressMap.remap(incoming);
       importFile=file;importData=incoming;const current=progressBundle(),count=x=>x&&typeof x==='object'?Object.keys(x).length:0;
       const noteConflicts=Object.keys(incoming.mastery||{}).filter(id=>current.mastery[id]?.note&&incoming.mastery[id]?.note&&current.mastery[id].note!==incoming.mastery[id].note).length;
       const unseen=(a,b)=>Object.keys(a||{}).filter(k=>!Object.hasOwn(b||{},k)).length;
@@ -203,14 +261,14 @@ const LearnTools = (() => {
   }
   function backupBeforeImport(){exportProgress();}
   function mergeExtension(incoming){
-    if(!incoming||typeof incoming!=='object')return;
-    update(s=>{
+    if(!incoming||typeof incoming!=='object')return true;
+    const saved=update(s=>{
       for(const key of ['notes','tags','review','testCases']){
         const input=incoming[key];if(!input||typeof input!=='object'||Array.isArray(input))continue;s[key]??={};
         for(const [id,value] of Object.entries(input)){
           if(!s[key][id])s[key][id]=value;
           else if(key==='tags'&&Array.isArray(value))s[key][id]=[...new Set([...value,...s[key][id]])];
-          else if(key==='testCases'&&Array.isArray(value))s[key][id]=[...new Map([...value,...s[key][id]].filter(x=>x&&typeof x.input==='string'&&typeof x.expected==='string').map(x=>[JSON.stringify(x),x])).values()].slice(0,30);
+          else if(key==='testCases'&&Array.isArray(value))s[key][id]=[...new Map([...s[key][id],...value.filter(x=>x&&typeof x.input==='string'&&typeof x.expected==='string')].map(x=>[JSON.stringify(x),x])).values()].slice(0,30);
           else if(key==='notes'&&value&&typeof value==='object'){
             const local=s[key][id];const incomingMarks=Array.isArray(value.bookmarks)?value.bookmarks:value.bookmark?[{anchor:value.anchor||'',title:value.title||id}]:[];
             const localMarks=Array.isArray(local.bookmarks)?local.bookmarks:local.bookmark?[{anchor:local.anchor||'',title:local.title||id}]:[];
@@ -226,11 +284,14 @@ const LearnTools = (() => {
       if(Array.isArray(incoming.history)){const rounds=new Map([...(incoming.history||[]),...(s.history||[])].filter(x=>x&&Array.isArray(x.ids)&&Number.isFinite(Number(x.started))).map(x=>[String(x.id||x.started),{...x,id:String(x.id||x.started)}]));s.history=[...rounds.values()].sort((a,b)=>b.started-a.started).slice(0,50);}
       if(!s.session&&incoming.session&&Array.isArray(incoming.session.ids))s.session=incoming.session;
     });
+    if(!saved)return false;
     window.CodeLab?.afterImport();
+    return true;
   }
   function applyImport(){
     if(!importFile||!importData)return;const incoming=JSON.parse(JSON.stringify(importData));if(!document.getElementById('importToken').checked)delete incoming.token;
-    mergeExtension(incoming.learning);const file=new File([JSON.stringify(incoming)],'progress.json',{type:'application/json'});importFile=null;importData=null;originalImport({target:{files:[file],value:''}});
+    if(!mergeExtension(incoming.learning))return;
+    const file=new File([JSON.stringify(incoming)],'progress.json',{type:'application/json'});importFile=null;importData=null;originalImport({target:{files:[file],value:''}});
   }
   importProgress=previewImport;viewSubmissions=submissions;
   for(const key of ['doSubmit','doSubmitLocal','doSubmitPythonLocal','doSubmitCppLocal'])window[key]=submitCurrent;
@@ -243,12 +304,11 @@ const LearnTools = (() => {
       if(pending||failed){const el=document.createElement('p');el.id='roundPending';el.setAttribute('role','status');el.innerHTML=pending+'题等待评测，'+failed+'题未完成。'+link('查看评测任务','#/learn/tasks');summary.querySelector('h1').after(el);}
     }
   }).observe(document.getElementById('app'),{childList:true,subtree:true});
-  document.addEventListener('input',()=>{const s=data().session;if(s?.exam&&!s.done&&CUR&&s.answers?.[CUR.id]){const lang=document.getElementById('langSel')?.value;if(lang&&s.answers[CUR.id].lang!==lang)update(st=>st.session.answers[CUR.id].lang=lang);}});
   // Never silently replay a task after a browser restart.
   update(s=>{for(const j of Object.values(s.jobs||{}))if(jobBusy(j)&&(j.owner===tabId||Date.now()-Number(localStorage.getItem('pta.jobHeartbeat.'+j.owner)||0)>20000)){j.status='interrupted';j.error='原页面已关闭或刷新，可手动重试';}});
   addEventListener('pagehide',()=>{update(s=>{for(const j of Object.values(s.jobs||{}))if(j.owner===tabId&&jobBusy(j)){j.status='interrupted';j.error='原页面已关闭或刷新，可手动重试';}});try{localStorage.removeItem(heartbeatKey);}catch{}});
   const css=document.createElement('style');css.textContent='.learnLinks{display:flex;flex-wrap:wrap;gap:20px;margin:22px 0}.toolCard{padding:16px;border:1px solid var(--border);border-radius:8px;margin:12px 0}.toolMetrics{display:flex;gap:28px;flex-wrap:wrap;padding:18px;background:var(--panel);border:1px solid var(--border);border-radius:10px}.toolMetrics b{font-size:26px;display:block}.calendarRow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}.calendarRow>a{flex:1}.submissionRow{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}.submissionRow>div{min-width:0;flex:1}.submissionRow pre{white-space:pre-wrap;overflow-wrap:anywhere}.caseEditor{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:8px}.caseEditor label{display:grid;gap:5px}.caseEditor textarea{font-family:var(--mono);min-height:70px;padding:8px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:5px}#customCases{margin:16px 0}#toolJobStatus{font-size:13px;color:var(--muted);padding:6px 0}#dailyLimit{width:80px;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--border)}@media(max-width:800px){.calendarRow{flex-wrap:wrap}}';document.head.append(css);
-  return {route,queueExam,retryJob,submitCurrent,tasks,addCase,deleteCase,sampleCases,runCases,savePlan,snooze,mastered,filterSubs,historyPage,clearSelection,compare,printSheet,closePreview,backupBeforeImport,applyImport};
+  return {route,planExam,queueExam,retryJob,submitCurrent,tasks,addCase,deleteCase,sampleCases,runCases,savePlan,snooze,mastered,filterSubs,historyPage,clearSelection,compare,printSheet,closePreview,backupBeforeImport,applyImport};
 })();
 
 window.LearnTools=LearnTools;

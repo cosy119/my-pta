@@ -46,7 +46,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 题型分类与旧库补标自检
-        run: python tools/test_question_types.py
+        run: |
+          python tools/check_title_unique.py
+          python tools/test_question_types.py
 
       # ★ 这两条都**不依赖题库状态**：前者纯静态比前后端题型顺序，
       #   后者比前后端排序方式，库空时自动跳过排序语义检查（不会因没 seed 红掉）。
@@ -55,17 +57,43 @@ jobs:
           python tools/check_question_type_order.py
           python tools/check_sort_modes.py
 
-      # ★ 校验 docs/bank 的分片产物：超大测试点拆出去之后，
-      #   把主包 + cases/ 拼回来必须和库里逐条一致（少一个点就是静默丢题）。
-      #   库空时只做结构检查（sw.js 是否产出、有无孤儿文件）。
-      - name: 题库分片完整性自检（测试点零丢失 / sw.js）
-        run: python tools/check_bank_split.py
+      # 先对照同版整包验证分片，再按题名和选项内容与临时新库核对。
+      - name: 题库分片、进度迁移和单选判分
+        run: |
+          python tools/check_bank_split.py --published
+          python tools/test_progress_p0.py
+          python tools/test_choice_p0.py
+          python tools/test_exam_p0.py
+
+      - name: 期末考点、知识卡和判题回归
+        run: |
+          python tools/test_kp_p1.py
+          python tools/test_notes_p1.py
+          python tools/test_judge_p1.py
 
       - name: 理论题判题自检（对答案判过、错答案判错、全库扫）
         run: python tools/selftest_theory.py
 
       - name: 判题内核 + 评分回归
         run: python tools/selfcheck.py
+
+  # 在干净工作区执行与本地相同的离线和临时后端验收。
+  browser:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - run: npm run e2e -- --all
 
   # ---------- Linux 沙箱 / 编译通道（★ 判题内核的 Linux 分支只有这里能验） ----------
   sandbox-linux:

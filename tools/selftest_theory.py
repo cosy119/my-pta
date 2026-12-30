@@ -44,20 +44,10 @@ import _console                                                   # noqa: E402
 import _testdb                                                   # noqa: E402  ★ 别让自检写进真实库
 from app.judge.compare import compare, oneof_alternatives   # noqa: E402
 from app.judge.runner_text import TextRunner, normalize_answer  # noqa: E402
-from app.problems_bank_linux import LINUX_PROBLEMS           # noqa: E402
-from app.problems_bank_py_theory import PY_THEORY_PROBLEMS    # noqa: E402
-from app.problems_bank_ds_theory import DS_THEORY_PROBLEMS    # noqa: E402
-from app.problems_bank_cpp_theory import CPP_THEORY_PROBLEMS  # noqa: E402
-from app.problems_bank_cpp_theory2 import CPP_THEORY2_PROBLEMS  # noqa: E402
-from app.problems_bank_py_final import PY_FINAL_PROBLEMS     # noqa: E402
-PY_FINAL_THEORY = [p for p in PY_FINAL_PROBLEMS if str(p.get("line")) == "text"]
+from app.seed import SEED_PROBLEMS                             # noqa: E402
 
-# ★ 2026-10-19：理论题不再只有 Linux 一条线。
-#   Python / 数据结构两线补了 127 道理论题，如果这里还只扫 LINUX_PROBLEMS，
-#   那批新题的「错答案必须判错」就完全没人守 —— 而单选题最危险的方向恰恰是判太宽。
-ALL_THEORY = (LINUX_PROBLEMS + PY_THEORY_PROBLEMS + DS_THEORY_PROBLEMS
-              + CPP_THEORY_PROBLEMS + CPP_THEORY2_PROBLEMS
-              + PY_FINAL_THEORY)   # 2026-11-24 加期末速成复习（仅理论题；含 9 选项多选）
+ALL_THEORY = [p for p in SEED_PROBLEMS if p.get("line") == "text"]
+LINUX_PROBLEMS = [p for p in ALL_THEORY if p.get("subject") == "linux"]
 
 PASSED: list[str] = []
 FAILED: list[str] = []
@@ -92,8 +82,8 @@ def main() -> int:
     print("理论题自测：正确答案判过 + 错误答案判错")
     print("题目库：四线理论题 %d 题（Linux %d / Python %d / 数据结构 %d / C++ 基础 %d）"
           % (len(ALL_THEORY), len(LINUX_PROBLEMS),
-             len(PY_THEORY_PROBLEMS), len(DS_THEORY_PROBLEMS),
-             len(CPP_THEORY_PROBLEMS) + len(CPP_THEORY2_PROBLEMS)))
+             *(sum((p.get("subject") or "python") == key for p in ALL_THEORY)
+               for key in ("python", "ds", "cpp"))))
     print("=" * 78)
 
     # ---------- 1 · 单选题：其余选项必须判错 ----------

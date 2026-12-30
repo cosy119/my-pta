@@ -110,33 +110,20 @@ EXPECT = bank_stats()
 
 print(f"== 端到端验证 -> {BASE} ==")
 
-# ★ 先问一句对面连的是哪个库。这个脚本**会真的写进去**（提交、进度），
-#   如果对面是真实库，就会在你的刷题记录里塞测试数据。
-#   我们决定不了服务用哪个库，但至少要说出来。
-try:
-    _h = req("/api/health")
-    _warn = _testdb.guard_live_db(_h)
-    print("  " + _warn.replace("\n", "\n  "))
-    # ★ 别用「'真实库' in _warn」当判据 —— 安全的那句话里也写着「不是真实库，安全」，
-    #   于是连测试库时也会多印一行「这次的数据进了真实库」，把不存在的事说得跟真的一样。
-    #   认那条警告自己的标记（它以 ⚠️⚠️ 开头）。
-    if _warn.startswith("⚠️"):
-        print("  （继续跑，但请知悉：这次的数据进了真实库）")
-except Exception as _e:  # noqa: BLE001
-    print("  （读 /api/health 失败，跳过数据库归属检查：%s）" % _e)
+print("  " + _testdb.guard_live_db(req("/api/health")))
 
 # ---------------------------------------------------------------- 1. 目录
 print("  （期望值来自题库定义：%s）" % "、".join(
     f"{k} {v['total']} 题/{len(v['sections'])} 组" for k, v in sorted(EXPECT.items())))
 cat = req("/api/catalog")
 keys = [s["key"] for s in cat["subjects"]]
-check("catalog 三科目齐全且有序", keys == ["python", "ds", "linux"], str(keys))
+check("catalog 四科目齐全且有序", keys == ["python", "ds", "cpp", "linux"], str(keys))
 want_score = sum(s["max_score"] for s in EXPECT.values())
 check("catalog 总分 = 题库所有题的满分之和",
       cat["user_max_score"] == want_score,
       f"{cat['user_max_score']} / 期望 {want_score}")
 
-for _key in ("ds", "linux"):
+for _key in EXPECT:
     _want = EXPECT[_key]
     _got = [s for s in cat["subjects"] if s["key"] == _key][0]
     check(f"{_key} 题数与分组数 = 题库定义",
@@ -156,7 +143,7 @@ check("数据结构编程题 langs 给了 C 与 C++ 两条路",
       bool(prog_items) and [l["lang"] for l in prog_items[0]["langs"]] == ["cpp", "c"],
       str(prog_items[0]["langs"]) if prog_items else "一道编程题都没有")
 
-# 列表顺序是 `_order_key` 定的学习顺序（科目 → 讲次 → 录入顺序）。
+# 列表顺序是 `_order_key` 定的学习顺序（科目 → 讲次 → 难度 → 录入顺序）。
 # 这里**不重抄一遍排序规则**，直接借接口用的那个 key 去排题库，两边逐项比。
 # 题库条目没有 id，用它在 SEED_PROBLEMS 里的位置当 id：
 # 新库就是按这个顺序 insert 的（`ORDER BY p.id` 与题库顺序同构）。
@@ -164,9 +151,7 @@ check("数据结构编程题 langs 给了 C 与 C++ 两条路",
 _bank_pos = {id(p): i for i, p in enumerate(SEED_PROBLEMS)}
 want_titles = [str(p["title"]) for p in sorted(
     (p for p in SEED_PROBLEMS if str(p.get("subject") or "python") == "ds"),
-    key=lambda p: _order_key({"subject": p.get("subject"),
-                              "source_section": p.get("source_section"),
-                              "id": _bank_pos[id(p)]}))]
+    key=lambda p: _order_key({**p, "id": _bank_pos[id(p)]}))]
 got_titles = [p["title"] for p in items]
 check("列表顺序 = 讲义讲次循序（与题库同一套排序键）",
       got_titles == want_titles,

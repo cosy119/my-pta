@@ -21,6 +21,7 @@
  *                            —— 版本号在 URL 里，题库一变 URL 就变，天然失效；
  *                               所以同一个 URL 的内容永远不用再校验
  *   其它（js/css/图片）      network-first，失败回缓存
+ *   pyodide/ clang/          cache-first（见下方「引擎文件」注释）
  *
  * ★ 不要 cache-first 缓存 index.html：那样改完部署，用户永远看不到新版本。
  */
@@ -28,6 +29,10 @@
 const VERSION = 'v3';
 const SHELL = 'pta-shell-' + VERSION;
 const BANK = 'pta-bank-' + VERSION;
+/* ★ 引擎桶的版本号与上面分开：换 Pyodide / Clang 版本时只加这一位，
+   用户的壳与题库缓存（1.3 MB 左右）不用跟着重下。 */
+const ENGINE_VERSION = 'v1';
+const ENGINE = 'pta-engine-' + ENGINE_VERSION;
 
 /* 页面超时兜底：国内拉一次 HTML 要 1.5 秒左右，给到 2.5 秒。
    超时就用缓存先渲染，网络那边继续跑，回来了顺手把缓存更新掉。 */
@@ -43,7 +48,7 @@ self.addEventListener('activate', event => {
     // 清掉本 SW 之前版本的缓存（别的站点/应用的数据不要碰）
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter(k => k.startsWith('pta-') && k !== SHELL && k !== BANK)
+      keys.filter(k => k.startsWith('pta-') && k !== SHELL && k !== BANK && k !== ENGINE)
           .map(k => caches.delete(k)),
     );
     await self.clients.claim();
@@ -59,6 +64,74 @@ async function cacheFirst(req, cacheName) {
   const res = await fetch(req);
   // 只缓存成功响应：404/5xx 存进去就再也刷不掉了
   if (res && res.ok) c.put(req, res.clone());
+  return res;
+}
+
+/* 引擎文件通过 HTTP 缓存以外的独立缓存复用。更换引擎时更新 ENGINE_VERSION。
+   原响应直接交给 Worker，保留流式编译与下载进度。副本完整读完后才写入缓存，
+   半途断流、空响应和缓存配额不足都不应污染下一次重试。 */
+async function saveEngine(cache, req, res) {
+  const bytes = await res.arrayBuffer();
+  if (!bytes.byteLength) return;
+  const headers = new Headers(res.headers);
+  const declared = Number(headers.get('content-length'));
+  // Fetch 自动解码 HTTP 压缩。此时原长度对应传输字节，不能与解压后的数据比较。
+  if (!headers.has('content-encoding') && declared && declared !== bytes.byteLength) return;
+  headers.delete('content-encoding');
+  headers.set('content-length', String(bytes.byteLength));
+  await cache.put(req, new Response(bytes, { headers }));
+}
+
+// 代理有时会按 HTTP 200 返回完整的错误页，甚至保留原本的 MIME。
+// 同样检查旧缓存，只读副本开头的几个字节，不阻塞后续流式编译。
+const WASM_HEADER = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
+function engineSignature(path) {
+  if (path.endsWith('.wasm')) return WASM_HEADER;
+  if (path.endsWith('.zip')) return [0x50, 0x4b, 3, 4];
+  if (path.endsWith('.gz')) return [0x1f, 0x8b, 8];
+  return null;
+}
+
+async function validEngine(res, signature) {
+  if (!signature) return true;
+  const type = (res.headers.get('content-type') || '').toLowerCase();
+  if (!res.body || res.status !== 200 || type.startsWith('text/') || type.includes('json')) return false;
+  // instantiateStreaming 要求精确的 application/wasm。
+  if (signature === WASM_HEADER && type !== 'application/wasm') return false;
+  const reader = res.clone().body.getReader();
+  try {
+    let offset = 0;
+    while (offset < signature.length) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      for (let i = 0; i < value.length && offset < signature.length; i++) {
+        if (value[i] !== signature[offset++]) return false;
+      }
+    }
+    return true;
+  } finally {
+    // 另一分支仍要交给浏览器读取，不能等待两个分支都结束。
+    reader.cancel().catch(() => {});
+  }
+}
+
+async function engineCacheFirst(event) {
+  const req = event.request;
+  const signature = engineSignature(new URL(req.url).pathname);
+  let cache;
+  try {
+    cache = await caches.open(ENGINE);
+    if (req.cache !== 'reload') {
+      const hit = await cache.match(req);
+      if (hit && await validEngine(hit, signature)) return hit;
+    }
+  } catch { /* 缓存不可读时继续请求网络 */ }
+  // HTTP 缓存可能也收到了带 max-age 的错误页。二进制缓存未命中时重新请求。
+  const res = signature ? await fetch(req, { cache: 'reload' }) : await fetch(req);
+  if (res.status === 200) {
+    if (!await validEngine(res, signature)) throw Error('引擎资源格式错误');
+    if (cache) event.waitUntil(saveEngine(cache, req, res.clone()).catch(() => {}));
+  }
   return res;
 }
 
@@ -146,7 +219,21 @@ self.addEventListener('fetch', event => {
 
   // 3) 页面与前端资源
   if (/\.(html|js|css|json|svg|png|jpg|jpeg|webp|ico|woff2?)$/.test(path) || path.endsWith('/')) {
-    event.respondWith(networkFirst(req, SHELL, NET_TIMEOUT));
+    /* ★ 带 `?v=` 的 js/css：URL 本身就是内容指纹，版本一变 URL 就变 ——
+       跟 bank/<科目>.json 是同一套道理，可以「秒开 + 后台校验」。
+       以前一律 network-first，于是每次打开页面都要等/重下 editor.js（500 KB）、
+       learning-tools.js 这些从不改名的大家伙。
+       不带版本号的 js（python-local.js 之类）仍走 network-first：
+       宁可慢一次，也要保证「改了就生效」，不能让人拿到旧接口配新页面。 */
+    const versioned = url.searchParams.has('v') && /\.(?:m?js|css)$/.test(path);
+    event.respondWith(versioned ? revalidate(req, SHELL) : networkFirst(req, SHELL, NET_TIMEOUT));
+    return;
+  }
+
+  // GitHub Pages 部署在 /my-pta/ 下，本地服务通常在 /。仅按当前 SW 的作用域匹配。
+  const scope = new URL(self.registration.scope).pathname;
+  if (path.startsWith(scope) && /^(?:pyodide|clang)\//.test(path.slice(scope.length))) {
+    event.respondWith(engineCacheFirst(event));
     return;
   }
 
@@ -158,5 +245,5 @@ self.addEventListener('fetch', event => {
 self.addEventListener('message', event => {
   const t = event.data && event.data.type;
   if (t === 'clear-bank') event.waitUntil(caches.delete(BANK));
-  if (t === 'clear-all') event.waitUntil(Promise.all([caches.delete(BANK), caches.delete(SHELL)]));
+  if (t === 'clear-all') event.waitUntil(Promise.all([caches.delete(BANK), caches.delete(SHELL), caches.delete(ENGINE)]));
 });

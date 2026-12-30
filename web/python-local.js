@@ -3,18 +3,28 @@
   'use strict';
   let worker = null, ready = null, nextId = 1, busy = false;
 
+  // A worker handles one case at a time. Fail that case on a runtime crash
+  // instead of letting its timeout record a TLE against the user's solution.
+  let rejectCase = null;
+
   function reset() {
     if (worker) worker.terminate();
-    worker = null; ready = null;
+    worker = null; ready = null; rejectCase = null;
   }
 
   function ensure() {
     if (ready) return ready;
-    const w = new Worker('python-worker.js', { type: 'module' });
+    const w = new Worker('python-worker.js?v=20261230-p2', { type: 'module' });
     worker = w;
     ready = new Promise((resolve, reject) => {
       const timer = setTimeout(() => fail(Error('Python 引擎加载超时')), 90000);
-      function fail(error) { clearTimeout(timer); reset(); reject(error); }
+      function fail(error) {
+        clearTimeout(timer);
+        if (worker !== w) return;
+        const rejectPending = rejectCase || reject;
+        reset();
+        rejectPending(error);
+      }
       w.addEventListener('error', e => fail(Error(e.message || 'Python Worker 加载失败')), { once: true });
       w.addEventListener('messageerror', () => fail(Error('Python Worker 消息错误')), { once: true });
       w.addEventListener('message', e => {
@@ -27,22 +37,29 @@
 
   async function runCase(payload, timeoutMs) {
     await ensure();
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       const w = worker, id = nextId++;
       const timer = setTimeout(() => {
-        w.removeEventListener('message', onMessage);
+        cleanup();
         reset();
         resolve({ verdict: 'TLE', ms: timeoutMs, stdout: '', stderr: '',
           detail: '超过 ' + timeoutMs + ' ms，已中断运行' });
       }, timeoutMs);
       function onMessage(e) {
         if (e.data.type !== 'result' || e.data.id !== id) return;
-        clearTimeout(timer);
-        w.removeEventListener('message', onMessage);
+        cleanup();
+        if (e.data.payload?.verdict === 'IE') reset();
         resolve(e.data.payload);
       }
+      function cleanup() {
+        clearTimeout(timer);
+        w.removeEventListener('message', onMessage);
+        rejectCase = null;
+      }
+      rejectCase = error => { cleanup(); reject(error); };
       w.addEventListener('message', onMessage);
-      w.postMessage(Object.assign({ type: 'case', id }, payload));
+      try { w.postMessage(Object.assign({ type: 'case', id }, payload)); }
+      catch (error) { cleanup(); reset(); reject(error); }
     });
   }
 
@@ -70,7 +87,10 @@
         const earned = r.verdict === 'AC' ? points[i] : 0;
         score += earned;
         if (earned || r.verdict === 'AC') passed++;
-        if (r.verdict !== 'AC' && verdict === 'AC') { verdict = r.verdict; message = r.detail || ''; }
+        // A partial run cannot be graded even if a previous case was wrong.
+        if (r.verdict === 'IE' || (r.verdict !== 'AC' && verdict === 'AC')) {
+          verdict = r.verdict; message = r.detail || '';
+        }
         totalMs += Number(r.ms) || 0;
         details.push({ verdict: r.verdict, points: points[i], earned,
           time_ms: Math.round(Number(r.ms) || 0), stdin: c.stdin || '',

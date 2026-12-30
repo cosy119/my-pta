@@ -19,33 +19,8 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { siteDir as DOCS, launchBrowser, newTestPage } from './ui_browser.mjs';
 
-function loadDep(name, extra) {
-  const tries = [createRequire(import.meta.url)];
-  const dirs = [process.env.NODE_MODULES_DIR, ...(extra || [])].filter(Boolean);
-  for (const d of dirs) tries.push(createRequire(path.join(d, 'noop.js')));
-  for (const req of tries) {
-    try { return req(name); } catch (e) { /* 试下一个 */ }
-  }
-  console.error('找不到 ' + name + '。\n'
-    + '  装：npm install ' + name + '\n'
-    + '  然后：NODE_MODULES_DIR=<含它的目录> node tools/ui_e2e_notes.mjs');
-  process.exit(3);
-}
-const puppeteer = loadDep('puppeteer-core', [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
-
-const CHROME_PATHS = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
-const CHROME = CHROME_PATHS.find(p => fs.existsSync(p));
-if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
-
-const CWD = process.cwd();
-const DOCS = path.join(CWD, 'docs');
 const NOTES = path.join(DOCS, 'notes');
 
 if (!fs.existsSync(path.join(NOTES, 'index.json'))) {
@@ -98,14 +73,30 @@ if (!FOLD_PAGE || !LINK_PAGE) {
 
 const PY_PROB = BANK.items.find(x => x.subject === 'python' && /第\s*\d+\s*讲/.test(x.source_section || ''));
 
+// URL 先更新，正文和目录随后异步渲染。核对目录实际选中的分节，避免读到上篇正文。
+async function waitNote(page, href) {
+  await page.waitForFunction(hash =>
+    location.hash === hash && !!document.querySelector('#noteBody') &&
+    document.querySelector('.noteTree a.on')?.getAttribute('href') === hash.split('#', 2).join('#'),
+    { timeout: 25000 }, href);
+}
+
 async function main() {
   const srv = await serveDir(DOCS);
   const BASE = 'http://127.0.0.1:' + srv.address().port + '/';
-  const browser = await puppeteer.launch({
-    executablePath: CHROME, headless: 'new',
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
-  const page = await browser.newPage();
+  const browser = await launchBrowser();
+  try {
+    await exercise(await newTestPage(browser), BASE);
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+  console.log('\n通过 ' + PASS + ' 项，失败 ' + FAIL.length + ' 项');
+  if (FAIL.length) { console.log('未通过：'); FAIL.forEach(f => console.log('  - ' + f)); }
+  process.exitCode = FAIL.length ? 1 : 0;
+}
+
+async function exercise(page, BASE) {
   await page.setViewport({ width: 1400, height: 950 });
 
   const jsErrors = [];
@@ -124,12 +115,6 @@ async function main() {
   const hosts = new Set();
   page.on('request', r => { try { hosts.add(new URL(r.url()).host); } catch (e) {} });
 
-  const gotoHash = async (h, sel) => {
-    await page.evaluate(x => { location.hash = x; }, h);
-    if (sel) await page.waitForSelector(sel, { timeout: 25000 });
-    await sleep(150);
-  };
-
   console.log('夹具：折叠 callout → ' + FOLD_PAGE.slug + '、站内链接 → ' + LINK_PAGE.slug
     + '、题目 → #' + (PY_PROB ? PY_PROB.id : '（无）') + '\n');
 
@@ -137,7 +122,7 @@ async function main() {
   console.log('[1] 笔记首页（#/notes）');
   await page.goto(BASE + '#/notes', { waitUntil: 'load' });
   await page.waitForSelector('.noteLineCard', { timeout: 25000 });
-  check('三张学习线卡片都渲染出来', (await page.$$('.noteLineCard')).length === INDEX.lines.length,
+  check('所有学习线卡片都渲染出来', (await page.$$('.noteLineCard')).length === INDEX.lines.length,
     (await page.$$('.noteLineCard')).length + ' 张 / 预期 ' + INDEX.lines.length);
   const lineNames = await page.$$eval('.noteLineName', els => els.map(e => e.textContent));
   check('线名与 index.json 一致', lineNames.join('|') === INDEX.lines.map(l => l.name).join('|'),
@@ -150,7 +135,7 @@ async function main() {
   /* ---------------- [2] 单篇渲染 ---------------- */
   console.log('\n[2] 单篇渲染（' + FOLD_PAGE.slug + '）');
   await page.goto(BASE + '#/notes/' + FOLD_PAGE.slug, { waitUntil: 'load' });
-  await page.waitForSelector('#noteBody', { timeout: 25000 });
+  await waitNote(page, '#/notes/' + FOLD_PAGE.slug);
   await page.waitForFunction(() => document.querySelectorAll('#noteBody .callout').length > 0,
     { timeout: 25000 });
   const title = await page.$eval('.noteTitle', e => e.textContent.trim());
@@ -183,7 +168,7 @@ async function main() {
   /* ---------------- [3] 目录树 + 双链跳转 ---------------- */
   console.log('\n[3] 目录树与双链（' + LINK_PAGE.slug + '）');
   await page.goto(BASE + '#/notes/' + LINK_PAGE.slug, { waitUntil: 'load' });
-  await page.waitForSelector('#noteBody', { timeout: 25000 });
+  await waitNote(page, '#/notes/' + LINK_PAGE.slug);
   const treeLinks = await page.$$eval('.noteSide a', els => els.length);
   check('左侧目录树渲染出来', treeLinks > 3, treeLinks + ' 个链接');
   check('当前节在树里被标出来', !!(await page.$('.treePages a.on')));
@@ -192,9 +177,7 @@ async function main() {
   check('正文里有站内链接', !!firstLink, firstLink || '（没有）');
   if (firstLink) {
     await page.click('#noteBody a[href^="#/notes/"]');
-    await page.waitForFunction(h => location.hash === h, { timeout: 25000 }, firstLink);
-    await page.waitForSelector('#noteBody', { timeout: 25000 });
-    await sleep(220);
+    await waitNote(page, firstLink);
     const target = firstLink.replace('#/notes/', '').split('#')[0];
     const shown = await page.evaluate(() => (document.querySelector('.noteTitle') || {}).textContent || '');
     const want = bySlug(target);
@@ -248,8 +231,7 @@ async function main() {
     /* 用直接派发点击：下拉面板是绝对定位、又靠着 sticky 顶栏，
        puppeteer 的可见性预检会判 "not clickable"，那是它的检查方式问题。 */
     await page.$eval('#notesSearchTopOut .nsItem', el => el.click());
-    await page.waitForFunction(h => location.hash === h, { timeout: 25000 }, href);
-    await page.waitForSelector('#noteBody', { timeout: 25000 });
+    await waitNote(page, href);
     check('点搜索结果能直达那篇', (await page.$eval('.noteTitle', e => e.textContent)).length > 0,
       href);
   }
@@ -258,6 +240,7 @@ async function main() {
   console.log('\n[6] 上一节 / 下一节');
   const midPage = PAGES.find(p => p.prev && p.next);
   await page.goto(BASE + '#/notes/' + midPage.slug, { waitUntil: 'load' });
+  await waitNote(page, '#/notes/' + midPage.slug);
   await page.waitForSelector('.notePager', { timeout: 25000 });
   const pager = await page.$$eval('.notePager a', els => els.map(e => e.getAttribute('href')));
   check('上下节导航两个方向都在', pager.length === 2, pager.join(' | '));
@@ -268,16 +251,21 @@ async function main() {
   if (PY_PROB) {
     console.log('\n[7] 题目 ↔ 笔记（题目 #' + PY_PROB.id + '）');
     await page.goto(BASE + '#/p/' + PY_PROB.id, { waitUntil: 'load' });
-    await page.waitForSelector('.pill.p-note', { timeout: 25000 });
-    const chipHref = await page.$eval('.pill.p-note', e => e.getAttribute('href'));
+    // 题目页先给出讲次索引，知识点加载后再更新 href 为具体分节。
+    await page.waitForSelector('.pill.p-note[data-note-target]', { timeout: 25000 });
+    const chip = await page.$eval('.pill.p-note', el => ({
+      primary: el.dataset.notePrimary, target: el.dataset.noteTarget, href: el.getAttribute('href'),
+    }));
     const wantSlug = 'py-' + String(parseInt(/第\s*(\d+)\s*讲/.exec(PY_PROB.source_section)[1], 10)).padStart(2, '0') + '-00';
-    check('题目页有「看本讲笔记」并指对讲次', chipHref === '#/notes/' + wantSlug,
-      chipHref + ' / 预期 #/notes/' + wantSlug);
+    check('题目页有「看本讲笔记」并指对讲次', chip.primary === wantSlug,
+      chip.primary + ' / 预期 ' + wantSlug);
+    const target = bySlug(chip.target);
+    check('解析的链接指向同讲的具体分节', target?.lectureIndex === wantSlug
+      && chip.href === '#/notes/' + chip.target, chip.href);
     await page.click('.pill.p-note');
-    await page.waitForFunction(h => location.hash === h, { timeout: 25000 }, chipHref);
-    await page.waitForSelector('#noteBody', { timeout: 25000 });
+    await waitNote(page, chip.href);
     check('点进去确实是那一讲的笔记',
-      await page.evaluate(s => location.hash === '#/notes/' + s, wantSlug), await page.evaluate(() => location.hash));
+      await page.evaluate(h => location.hash === h, chip.href), chip.href);
 
     await page.waitForSelector('#noteProbs .notePbar', { timeout: 25000 });
     const ptext = await page.$eval('#noteProbs', e => e.textContent.trim());
@@ -290,13 +278,6 @@ async function main() {
   check('全程只连本站，无第三方 CDN', offsite.length === 0, offsite.join(',') || '（零外部主机）');
   check('笔记自己的资源没有一个 404', badRes.length === 0, badRes.slice(0, 3).join(' | ') || '（全 200）');
   check('全程没有 JS 异常', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | ') || '（无）');
-
-  await browser.close();
-  srv.close();
-
-  console.log('\n通过 ' + PASS + ' 项，失败 ' + FAIL.length + ' 项');
-  if (FAIL.length) { console.log('未通过：'); FAIL.forEach(f => console.log('  - ' + f)); }
-  process.exit(FAIL.length ? 1 : 0);
 }
 
 main().catch(e => { console.error('测试自身出错：', e); process.exit(2); });

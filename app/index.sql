@@ -29,3 +29,4 @@ CREATE INDEX IF NOT EXISTS idx_probkp_kp ON problem_kp(kp_id, problem_id);
 -- 组卷：历史列表按人倒序取最近若干份；取卷时按 run_id 拿题目
 CREATE INDEX IF NOT EXISTS idx_exam_user ON exam_runs(user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_exam_items ON exam_items(run_id, seq);
+CREATE INDEX IF NOT EXISTS idx_exam_submissions_run ON exam_submissions(run_id);

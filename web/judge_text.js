@@ -252,29 +252,43 @@
      所以两边都折一遍，写 `/home/任意登录名/...` 也判得过。 */
   function normHome(text) { return String(text).replace(HOME_RE, '~'); }
 
-  /* 纯字母的短选项，如 -l / -a / -lah（两个横杠的长选项、带数字的 -9、单独的 - 都不匹配） */
+  /* 与 app/judge/compare.py 同步，只处理已知可交换且不取参数的短选项。 */
+  const FREE_FLAGS = new Map(Object.entries({
+    ls:'laAhditrR', cp:'rpu', rm:'rf', grep:'Eivnro',
+    df:'hiT', du:'sh', gzip:'dk', ss:'ltnp', netstat:'ltnp',
+    iostat:'dxz', nc:'zv', rsync:'avz', tr:'cd', tar:'cxtzjJvr', sort:'nrh',
+  }));
   const SHORT_OPT_RE = /^-[A-Za-z]+$/;
+  const CMD_WORDS = /(?:'[^']*'|"[^"]*"|[^'"\s]+)+|\S+/g;
 
-  /* 命令行的宽容归一化：空白折叠 + 运算符对齐 + 相邻短选项合并 + 簇内字母排序去重。
-     `ls -la /etc`、`ls -al /etc`、`ls -l -a /etc` 视为同一件事。
-     ★ 运算符归一化必须排在短选项合并**之前**：`ls -l;ls -a` 先变成
-       `ls -l ; ls -a`，两条命令各自的选项才不会被并成 `-al`。 */
   function normCmd(text) {
-    const toks = normOper(text).split(PY_WS_RUN_RE).filter(function (x) { return x !== ''; });
+    const toks = normOper(text).match(CMD_WORDS) || [];
     const out = [];
     let i = 0;
     while (i < toks.length) {
-      if (SHORT_OPT_RE.test(toks[i])) {
-        let buf = '';
-        while (i < toks.length && SHORT_OPT_RE.test(toks[i])) {
-          buf += toks[i].slice(1);
-          i++;
+      const cmd = toks[i++];
+      out.push(cmd);
+      if (out.length > 1 && ![';', '&&', '||', '|'].includes(out[out.length - 2])) continue;
+      const allowed = FREE_FLAGS.get(cmd);
+      if (!allowed) continue;
+      let flags = '';
+      while (i < toks.length && SHORT_OPT_RE.test(toks[i])) {
+        let group = toks[i].slice(1);
+        // tar -czf 的 f 消耗下一个参数，-cfz 的 f 消耗 z，不能交换。
+        const takesFile = cmd === 'tar' && group.endsWith('f');
+        if (takesFile) group = group.slice(0, -1);
+        if ([...group].some(c => !allowed.includes(c))) break;
+        if (cmd === 'sort' && (flags + group).includes('h') && (flags + group).includes('n')) break;
+        flags += group;
+        i++;
+        if (takesFile) {
+          if (flags) out.push('-' + [...flags].sort().join(''));
+          flags = '';
+          out.push('-f');
+          break;
         }
-        out.push('-' + Array.from(new Set(Array.from(buf))).sort().join(''));
-        continue;
       }
-      out.push(toks[i]);
-      i++;
+      if (flags) out.push('-' + Array.from(cmd === 'tar' ? flags : new Set(flags)).sort().join(''));
     }
     return out.join(' ');
   }
@@ -341,7 +355,7 @@
       else if (ch === '\t') out += '\\t';
       else if (ch === '\n') out += '\\n';
       else if (ch === '\r') out += '\\r';
-      else if (cp < 0x20 || cp === 0x7f) out += '\\x' + cp.toString(16).padStart(2, '0');
+      else if (cp < 0x20 || (cp >= 0x7f && cp <= 0xa0)) out += '\\x' + cp.toString(16).padStart(2, '0');
       else out += ch;
     });
     return out + q;

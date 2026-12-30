@@ -111,7 +111,7 @@ start.bat
 | **提交历史 + 一键回填某次代码** | ✅ |
 | **打开题目自动回填上次提交的代码** | ✅ |
 | **智能编辑器（自托管 CodeMirror：缩进 / 括号配对 / 本地关键词与片段提示）** | ✅ |
-| **四科目 1524 道题（C++ 基础 563 / Linux 453 / Python 262 / 数据结构 246）· 4267 个测试点** | ✅ |
+| **四科目 1986 道题（C++ 基础 563 / Linux 453 / Python 724 / 数据结构 246）· 5176 个测试点** | ✅ |
 | **笔记区：Obsidian 讲义搬上网页（639 篇 / 283 万字 · 目录树 · 全文搜索 · 双链跳转）** | ✅ |
 | **题目 ↔ 笔记双向互跳（题目页「看本讲笔记」／笔记页「本讲配了 N 道题」）** | ✅ |
 | **数据备份 / 导出 JSON / 恢复** | ✅ |
@@ -231,7 +231,7 @@ vault 不在的机器上（比如 CI）会自动跳过，不会因为那儿没�
 ```bat
 D:\Pythontools\Python\python.exe tools\export_notes.py
 D:\Pythontools\Python\python.exe tools\export_static.py --with-cases
-node tools\ui_e2e_notes.mjs          &rem 29 项真浏览器验收
+node tools\ui_e2e_notes.mjs          &rem 30 项真浏览器验收
 ```
 
 渲染器（`notes-src/index.js`，marked + highlight.js）只在改渲染逻辑时才要重打包：
@@ -370,15 +370,15 @@ pta/
 │  ├─ selftest_cpp.py      ★ C/C++ 双通道自检（9 项：AC/CE/WA/TLE/产物不串/别名）
 │  ├─ selftest_theory.py   ★ 理论题判题自检（14 项：含「错答案必须判错」的反向验证）
 │  ├─ smoke_cloud.py       ★ 云端启动路径自检（13 项：真用 PTA_CLOUD+$PORT 起进程、真编 C++）
-│  ├─ e2e_ui.py            ★ 端到端过 HTTP（33 项：前端真正走的那条路）
+│  ├─ e2e_ui.py            ★ 端到端过 HTTP（35 项）
 │  ├─ httptest_users.py    ★ 多用户隔离自检（23 项，自己起服务）
 │  ├─ httptest_split.py    ★ 跨源（Pages + 后端）自检（18 项，含 CORS 预检）
-│  ├─ httptest.py          HTTP 层自检（18 项，需服务在跑）
+│  ├─ httptest.py          HTTP 层自检（19 项，需临时测试服务）
 │  ├─ gen_ds_bank.py       ★ 数据结构题库生成器（含 _sanity 把关）
 │  ├─ gen_linux_bank.py    ★ Linux 题库生成器（含 _sanity 把关）
 │  ├─ verify_bank.py       题库校验（三线双实现撞独立算出的期望输出）
-│  ├─ ui_e2e_editor.mjs    ★ 智能编辑器真浏览器测试（63 项：缩进/配对/补全/Tab/切题/回退/语言切换）
-│  ├─ ui_e2e_notes.mjs     ★ 笔记区真浏览器测试（29 项：目录树/双链重名消歧/锚点/搜索/题目互跳）
+│  ├─ ui_e2e_editor.mjs    ★ 智能编辑器真浏览器测试（64 项：缩进/配对/补全/Tab/切题/回退/语言切换）
+│  ├─ ui_e2e_notes.mjs     ★ 笔记区真浏览器测试（30 项：目录树/双链重名消歧/锚点/搜索/题目互跳）
 │  ├─ export_notes.py      ★ 把 Obsidian vault 导成笔记区数据（639 篇，Obsidian 语法 → 前端 markdown）
 │  ├─ _console.py          ★ 把控制台切成 UTF-8（被上面这些脚本 import）
 │  ├─ _testdb.py           ★ 把自检脚本的库钉到测试库（导入即生效，别写进真实库）
@@ -402,11 +402,11 @@ D:\Pythontools\Python\python.exe -X utf8 tools\selftest_sandbox.py  &rem 19 项�
 D:\Pythontools\Python\python.exe -X utf8 tools\selftest_cpp.py      &rem  9 项：C/C++ 双通道
 D:\Pythontools\Python\python.exe -X utf8 tools\selftest_theory.py   &rem 14 项：理论题正反双向
 D:\Pythontools\Python\python.exe -X utf8 tools\smoke_cloud.py       &rem 13 项：云端启动路径（自起进程，含真编 C++）
-D:\Pythontools\Python\python.exe -X utf8 tools\e2e_ui.py 8792       &rem 33 项：端到端过 HTTP（需服务）
+D:\Pythontools\Python\python.exe -X utf8 tools\e2e_ui.py 8792       &rem 35 项，端到端过 HTTP（需服务）
 D:\Pythontools\Python\python.exe -X utf8 tools\httptest_users.py    &rem 23 项：多用户隔离（自起服务）
 D:\Pythontools\Python\python.exe -X utf8 tools\httptest_split.py    &rem 18 项：跨源 CORS（自起两个源）
 D:\Pythontools\Python\python.exe -X utf8 tools\verify_bank.py       &rem 三线双实现对拍
-D:\Pythontools\Python\python.exe -X utf8 tools\httptest.py          &rem 18 项：HTTP（需服务已在跑）
+D:\Pythontools\Python\python.exe -X utf8 tools\httptest.py          &rem 19 项，HTTP（需服务已在跑）
 D:\Pythontools\Python\python.exe -X utf8 tools\reset_progress.py    &rem 清空记录（加 --yes 才真删）
 D:\Pythontools\Python\python.exe -X utf8 tools\purge_users.py       &rem 清空壳用户（不加 --apply 只报告）
 ```
@@ -418,25 +418,24 @@ D:\Pythontools\Python\python.exe -X utf8 tools\purge_users.py       &rem 清空�
 CI（`.github/workflows/ci.yml`）在 Ubuntu 和 Windows 上各跑一遍 ——
 **Linux 那份专门用来验证沙箱的 setrlimit + killpg 分支**（本机是 Windows，测不到）。
 
-前端另有一组 **Node 测试**（不依赖 Python、不在 CI 里跑，因为要真浏览器）：
+前端回归使用 Node.js 24 和系统 Chrome。在线用例会通过 Python 启动临时服务，CI 在 Windows 上执行同一套命令。
 
 ```bat
 cd /d E:\学习\001\pta
-set NODE_MODULES_DIR=E:\学习\001\pta  &rem ★ jsdom 测试要它；必须绝对路径（写 . 会 ERR_INVALID_ARG_VALUE）
+npm ci
 node tools\ui_smoke.mjs              &rem jsdom 冒烟：界面渲染、路由、提交流程（41 项）
-node tools\ui_test_local_judge.mjs   &rem 本地判题（含草稿导入导出）（45 项）
+node tools\ui_test_local_judge.mjs   &rem 本地判题（含草稿导入导出）（48 项）
 node tools\ui_e2e_local_judge.mjs    &rem 真 Chrome 跑发布产物的判题全流程
-node tools\ui_e2e_editor.mjs         &rem ★ 真 Chrome 测智能编辑器（63 项，约 2 分钟）
-node tools\ui_e2e_notes.mjs          &rem ★ 真 Chrome 测笔记区（29 项，含 3 MB 搜索索引首次加载）
-node tools\ui_e2e_local_engines.mjs  &rem ★ 真 Chrome 测浏览器判题引擎的「下载被掐→重试恢复」（C/C++ 5 项；Python 2 项本机拦 .zip 时跳过）
-node tools\ui_e2e_kp.mjs             &rem ★ 真 Chrome 测考点层（76 考点 / 题序 / 进度回写，24 项）
+node tools\ui_e2e_editor.mjs         &rem ★ 真 Chrome 测智能编辑器（64 项，约 2 分钟）
+node tools\ui_e2e_notes.mjs          &rem ★ 真 Chrome 测笔记区（30 项，含 3 MB 搜索索引首次加载）
+node tools\ui_e2e_local_engines.mjs  &rem ★ 真 Chrome 测浏览器判题引擎的「下载被掐→重试恢复」（Python 和 C++）
+node tools\ui_e2e_kp.mjs             &rem ★ 真 Chrome 测考点层（76 考点 / 题序 / 进度回写）
 node tools\ui_e2e_exam.mjs           &rem ★ 真 Chrome 测组卷（抽题 / 交卷快照 / 历史 / 首页卡，32 项）
 node tools\verify_text_judge.mjs     &rem 前端判题器口径与后端对拍
 ```
 
-上面这些都要先 `set NODE_MODULES_DIR`（`puppeteer-core` / `jsdom` 所在目录）。
-嫌一条条敲麻烦就 `npm run e2e` —— 只跑默认集（考点 + 组卷，约 40 秒，应当全绿）；
-`npm run e2e -- --all` 会把历史套件一起跑（`ui_e2e_wrongbook` 有 3 项已知红，属旧债）。
+单独运行理论题对拍前，先指定已初始化的测试库，执行 `python tools/verify_text_judge.py` 生成夹具。
+`npm run e2e` 默认检查考点、组卷和工作台。运行 `npm run e2e -- --all` 可执行完整的本地浏览器和脚本回归，包含断流重试、错题本、笔记、缓存和学习记录。可用 `npm run e2e -- --only result-kp` 单独复测笔记匹配。
 
 `ui_e2e_editor.mjs` 是本机唯一会**真的敲键盘**的测试：它用系统 Chrome 打开 `docs/` 静态站点，
 逐条验证缩进、括号配对、补全面板、Tab / Shift+Tab / `Esc`+`Tab`、切题草稿、C↔C++ 语言切换，
@@ -454,7 +453,7 @@ node tools\verify_text_judge.mjs     &rem 前端判题器口径与后端对拍
   把 `PTA_DB` 钉到 `data/_bank_test.db`）。`httptest_users` / `httptest_split` 开跑前还会
   把测试库**删掉重建** —— 它们用固定通行证、断言「历史条数 = 1」，
   不干净的库会让第二次跑假失败。`e2e_ui` / `httptest` 连的是别人起好的服务，
-  决定不了库，但会先读 `/api/health` 把库路径打出来警告你。
+  两端的 `PTA_DB` 必须指向同一个 `_bank_test.db`。无法确认时会在提交前停止。
 - ★ **这台机器启动进程本身要 160~400 ms**（两套杀软的实时扫描；实测一个立刻 `return 0` 的
   空 C 程序也要 164 ms）。所以本机量出来的运行时间有一大块不是代码耗时，
   1000 ms 的题目限制里学生代码实际只剩 600~800 ms，临界题会偶发 TLE。
@@ -472,7 +471,7 @@ node tools\verify_text_judge.mjs     &rem 前端判题器口径与后端对拍
 | 会清空记录的东西 | 说明 |
 |---|---|
 | `tools/reset_progress.py --yes` | 手动清空（不加 `--yes` 只预览，安全） |
-| `tools/selfcheck.py` / `httptest.py` | 会*新增*测试提交，不是删除；但会污染你的进度 |
+| `tools/selfcheck.py` / `httptest.py` | 使用测试库。给 selfcheck 显式传入 --live 会写入真实进度 |
 | 删掉 `data/pta.db` | 直接删文件，当然就没了 |
 
 ### 把记录做成能带走的东西

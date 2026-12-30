@@ -15,13 +15,10 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { launchBrowser } from './ui_browser.mjs';
 
 const repo = process.cwd();
 const root = path.resolve(process.env.PTA_SITE_DIR || path.join(repo, 'docs'));
-const moduleDir = process.env.NODE_MODULES_DIR || path.join(repo, 'experiments/pyodide-judge/node_modules');
-const require = createRequire(path.join(moduleDir, 'noop.js'));
-const puppeteer = require('puppeteer-core');
 const API_PORT = process.env.PTA_API_PORT ? parseInt(process.env.PTA_API_PORT, 10) : 0;
 
 const bank = JSON.parse(fs.readFileSync(path.join(root, 'problems.json'), 'utf8'));
@@ -56,10 +53,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
-const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true, args: ['--no-sandbox']
-});
+const browser = await launchBrowser();
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));

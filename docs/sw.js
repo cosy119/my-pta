@@ -67,44 +67,72 @@ async function cacheFirst(req, cacheName) {
   return res;
 }
 
-/* 引擎文件专用：Pyodide（约 14 MB）与 Clang/WASI（约 29 MB）都在本站。
- *
- * 为什么不能走普通 cacheFirst
- * ---------------------------
- * 这俩是「大到会下不完」的资源：代理断流、公司网络掐长连接、手机切网都很常见。
- * 一个 200 但 body 只来了一半的响应，`res.ok` 是 true —— 直接 clone 进缓存，
- * 用户从此永久拿到一个残片，清缓存才会好。所以在写缓存前必须数一遍字节数。
- *
- * 为什么不能只靠浏览器 HTTP 缓存
- * -----------------------------
- * Pages 给的是 max-age=600。用户做完一道题关掉页面，十分钟后再来，
- * 引擎就得整个重下（14 MB / 29 MB）——「每道题都要重新下载」的体感就是这么来的。
- * Cache Storage 不受 HTTP TTL 约束，缓存之后下次秒开。
- *
- * ★ 引擎目录名不带版本号，换 Pyodide / Clang 版本时把 VERSION 加一，
- *   旧桶会在 activate 里被删掉，不用手工清用户缓存。
- */
-async function engineCacheFirst(req) {
-  const c = await caches.open(ENGINE);
-  // 重试路径（cpp-worker.js 第二次尝试带 cache:'reload'）要真的走网络，
-  // 否则缓存里那份坏的就永远刷不掉。
-  if (req.cache !== 'reload') {
-    const hit = await c.match(req);
-    if (hit) return hit;
-  }
-  const res = await fetch(req);
-  if (!res || !res.ok) return res;
+/* 引擎文件通过 HTTP 缓存以外的独立缓存复用。更换引擎时更新 ENGINE_VERSION。
+   原响应直接交给 Worker，保留流式编译与下载进度。副本完整读完后才写入缓存，
+   半途断流、空响应和缓存配额不足都不应污染下一次重试。 */
+async function saveEngine(cache, req, res) {
+  const bytes = await res.arrayBuffer();
+  if (!bytes.byteLength) return;
+  const headers = new Headers(res.headers);
+  const declared = Number(headers.get('content-length'));
+  // Fetch 自动解码 HTTP 压缩。此时原长度对应传输字节，不能与解压后的数据比较。
+  if (!headers.has('content-encoding') && declared && declared !== bytes.byteLength) return;
+  headers.delete('content-encoding');
+  headers.set('content-length', String(bytes.byteLength));
+  await cache.put(req, new Response(bytes, { headers }));
+}
 
-  const declared = Number(res.headers.get('content-length') || 0);
-  let buf;
-  try { buf = await res.arrayBuffer(); }
-  catch (e) { throw e; }                       // 半路断流：不写缓存，让上层重试
-  if (declared && buf.byteLength !== declared) {
-    return new Response(buf, { status: res.status, headers: res.headers });  // 残片，不缓存
+// 代理有时会按 HTTP 200 返回完整的错误页，甚至保留原本的 MIME。
+// 同样检查旧缓存，只读副本开头的几个字节，不阻塞后续流式编译。
+const WASM_HEADER = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
+function engineSignature(path) {
+  if (path.endsWith('.wasm')) return WASM_HEADER;
+  if (path.endsWith('.zip')) return [0x50, 0x4b, 3, 4];
+  if (path.endsWith('.gz')) return [0x1f, 0x8b, 8];
+  return null;
+}
+
+async function validEngine(res, signature) {
+  if (!signature) return true;
+  const type = (res.headers.get('content-type') || '').toLowerCase();
+  if (!res.body || res.status !== 200 || type.startsWith('text/') || type.includes('json')) return false;
+  // instantiateStreaming 要求精确的 application/wasm。
+  if (signature === WASM_HEADER && type !== 'application/wasm') return false;
+  const reader = res.clone().body.getReader();
+  try {
+    let offset = 0;
+    while (offset < signature.length) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      for (let i = 0; i < value.length && offset < signature.length; i++) {
+        if (value[i] !== signature[offset++]) return false;
+      }
+    }
+    return true;
+  } finally {
+    // 另一分支仍要交给浏览器读取，不能等待两个分支都结束。
+    reader.cancel().catch(() => {});
   }
-  const copy = new Response(buf, { status: res.status, headers: res.headers });
-  c.put(req, copy.clone()).catch(() => {});    // 配额满之类不该影响本次使用
-  return copy;
+}
+
+async function engineCacheFirst(event) {
+  const req = event.request;
+  const signature = engineSignature(new URL(req.url).pathname);
+  let cache;
+  try {
+    cache = await caches.open(ENGINE);
+    if (req.cache !== 'reload') {
+      const hit = await cache.match(req);
+      if (hit && await validEngine(hit, signature)) return hit;
+    }
+  } catch { /* 缓存不可读时继续请求网络 */ }
+  // HTTP 缓存可能也收到了带 max-age 的错误页。二进制缓存未命中时重新请求。
+  const res = signature ? await fetch(req, { cache: 'reload' }) : await fetch(req);
+  if (res.status === 200) {
+    if (!await validEngine(res, signature)) throw Error('引擎资源格式错误');
+    if (cache) event.waitUntil(saveEngine(cache, req, res.clone()).catch(() => {}));
+  }
+  return res;
 }
 
 async function revalidate(req, cacheName) {
@@ -202,11 +230,10 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 2.5) 判题引擎：Pyodide 的 .wasm/.zip、Clang 的 .wasm.gz/.tar.gz
-  //      放在通用资源之前判断 —— 这些扩展名不在上面那条正则里，
-  //      以前直接落到第 4 条「不缓存」，每次过了 HTTP TTL 就得整个重下。
-  if (/^\/(?:pyodide|clang)\//.test(path)) {
-    event.respondWith(engineCacheFirst(req));
+  // GitHub Pages 部署在 /my-pta/ 下，本地服务通常在 /。仅按当前 SW 的作用域匹配。
+  const scope = new URL(self.registration.scope).pathname;
+  if (path.startsWith(scope) && /^(?:pyodide|clang)\//.test(path.slice(scope.length))) {
+    event.respondWith(engineCacheFirst(event));
     return;
   }
 

@@ -1238,9 +1238,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 <script src="linux-shell-text-cmds.js?v=20261107-s1"></script>
 <script src="linux-shell-sys-cmds.js?v=20261107-s1"></script>
 <script src="linux-shell.js?v=20261107-s1"></script>
-<script src="judge_text.js?v=20261107-s2"></script>
-<script src="python-local.js"></script>
-<script src="cpp-local.js?v=20261109c"></script>
+<script src="judge_text.js?v=20261230p1"></script>
+<script src="python-local.js?v=20261230p2"></script>
+<script src="cpp-local.js?v=20261230p0"></script>
 <script>
 let smartEditor = null;
 let smartEditorProblemId = null;
@@ -2168,7 +2168,9 @@ async function ensureSubject(sub){
   if (PART_LOADING[sub]) return PART_LOADING[sub];
   PART_LOADING[sub] = (async () => {
     const url = 'bank/' + encodeURIComponent(sub) + '.json'
-              + (BANK_VERSION ? '?v=' + BANK_VERSION : '');
+              + (BANK_VERSION ? '?v=' + BANK_VERSION : '')
+              + (sub === 'cpp' ? (BANK_VERSION ? '&' : '?') + 'grading=2' : '')
+              + (sub === 'ds' || sub === 'python' ? (BANK_VERSION ? '&' : '?') + 'revision=20261230p1' : '');
     const part = await fetchJson(url, '「' + (SUBJECT_LABELS[sub] || sub) + '」题库');
     const byId = new Map();
     (part.items || []).forEach(p => byId.set(p.id, p));
@@ -2290,7 +2292,11 @@ function parseHash(){
   const h = (location.hash || '#/').replace(/^#/, '');
   const parts = h.split('/').filter(Boolean);
   if (parts[0] === 'set' && parts[1]) return { view:'set', subject: parts[1], lecture:parts[2]==='lecture' ? parts[3] : '', note:parts[4]==='from' ? parts[5] : '' };
-  if (parts[0] === 'p'   && parts[1]) return { view:'p', id: parseInt(parts[1],10) };
+  if (parts[0] === 'p' && parts[1]){
+    const [pid, search] = parts[1].split('?');
+    const rid = Number(new URLSearchParams(search).get('exam'));
+    return { view:'p', id:parseInt(pid,10), examRunId:Number.isSafeInteger(rid) && rid > 0 ? rid : null };
+  }
   /* 考点：`#/kp` 是总览，`#/kp/<kp_id>` 是该考点的题目。
      科目切换走页面内 tab（存 localStorage），不进 URL —— 考点 id 本身就是全库唯一的，
      URL 里再挂科目只会让同一个考点出现两种链接写法。 */
@@ -2632,16 +2638,24 @@ function viewSet(subject){
 let KP_DATA = null;         // {items, map, coverage}
 let KP_SUBJECT = 'all';     // 当前 tab：all / python / ds / cpp / linux
 
-function kpSolvedCount(ids, byId){
-  const lp = localProgress();
-  let n = 0;
-  for (const pid of ids){
-    const p = byId[pid];
-    const tot = p ? (parseInt(p.total_score || 0, 10) || 0) : 0;
-    if (!tot) continue;
-    if ((parseInt((lp[pid] || {}).best_score || 0, 10) || 0) >= tot) n++;
+/* 每个考点独立计数，顶部只统计命中过考点的不同题目。 */
+function kpLocalSnapshot(data){
+  const map = data.map || {}, progress = localProgress();
+  const passed = new Set(), coveredSolved = new Set();
+  for (const p of PROBLEMS || []){
+    const total = Number(p.total_score);
+    if (total > 0 && Number(progress[p.id]?.best_score) >= total) passed.add(p.id);
   }
-  return n;
+  const items = (data.items || []).map(k => {
+    const ids = map[k.id] || [];
+    let solved = 0;
+    for (const id of ids) if (passed.has(id)){
+      coveredSolved.add(id);
+      solved++;
+    }
+    return {...k, total: ids.length, solved, pct: ids.length ? Math.round(solved * 100 / ids.length) : 0};
+  });
+  return {map, items, coverage: data.coverage || null, solved: coveredSolved.size};
 }
 
 /* force=true 时重算已过题数。
@@ -2654,42 +2668,19 @@ async function kpLoad(force){
     try {
       const r = await api('/api/kp');
       KP_DATA = { items: r.items || [], map: (KP_DATA && KP_DATA.map) || null,
-                  coverage: r.coverage || null };
+                  coverage: r.coverage || null, solved: r.coverage?.solved || 0 };
       return KP_DATA;
     } catch(e){}
   }
   if (KP_DATA && KP_DATA.map){
-    const byId = {};
-    (PROBLEMS || []).forEach(p => { byId[p.id] = p; });
-    KP_DATA.items = KP_DATA.items.map(k => {
-      const ids = KP_DATA.map[k.id] || [];
-      const solved = kpSolvedCount(ids, byId);
-      return Object.assign({}, k, { solved, pct: ids.length ? Math.round(solved * 100 / ids.length) : 0 });
-    });
+    KP_DATA = kpLocalSnapshot(KP_DATA);
     return KP_DATA;
   }
   try {
     const v = (META && META.asset_version) ? ('?v=' + encodeURIComponent(META.asset_version)) : '';
-    const res = await fetch('bank/kp.json' + v);
+    const res = await fetch('bank/kp.json' + v + (v ? '&' : '?') + 'revision=20261230p2');
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json();
-    const map = j.map || {};
-    const byId = {};
-    (PROBLEMS || []).forEach(p => { byId[p.id] = p; });
-    KP_DATA = {
-      map,
-      /* ★ 别写死 null：离线页脚那句「另有 N 道题没归到考点」原来只有连后端才出现，
-         因为导出包里没这项、前端也不读 —— 两边不一致。导出已带 coverage。 */
-      coverage: j.coverage || null,
-      items: (j.items || []).map(k => {
-        const ids = map[k.id] || [];
-        const solved = kpSolvedCount(ids, byId);
-        return Object.assign({}, k, {
-          total: ids.length, solved,
-          pct: ids.length ? Math.round(solved * 100 / ids.length) : 0,
-        });
-      }),
-    };
+    KP_DATA = kpLocalSnapshot(await res.json());
     return KP_DATA;
   } catch(e){}
   return null;
@@ -2946,7 +2937,7 @@ async function viewKp(opts){
     covered = Object.keys(seen).length;
     baseProb = (PROBLEMS || []).length;
   }
-  const totalSolved = all.reduce((a, k) => a + (parseInt(k.solved, 10) || 0), 0);
+  const totalSolved = data.solved;
 
   let html = crumb('考点', '考点');
   html += '<div class="kpTop"><div><h2 class="kpTitle">考点</h2>'
@@ -3057,6 +3048,11 @@ let EX_KPS = null;    // 考点清单（复用考点页那份缓存）
 let EX_RUN = null;    // 当前打开的卷子
 
 function exIsTheory(it){ return EX_THEORY.indexOf(it.question_type) >= 0; }
+
+/* 入口写在题目链接里，刷新仍回到本场。普通题集、已交卷回看都不携带场次。 */
+function examRunForProblem(pid){
+  return SET.view === 'p' && SET.id === Number(pid) ? SET.examRunId || null : null;
+}
 
 /* 「后端不在」的两种表现：本地没配 API 地址时是 NO_BACKEND，
    在静态站（GitHub Pages）上则是 /api/* 被当成普通路径 → 404。
@@ -3251,13 +3247,14 @@ function exPick(input){
 function exItemHtml(it){
   const theory = exIsTheory(it);
   const closed = !!(EX_RUN && EX_RUN.closed);
+  const href = '#/p/' + it.id + (closed ? '' : '?exam=' + EX_RUN.id);
   let body = '<div class="exStmt md">' + mdRender(it.statement_md || '') + '</div>';
   if (theory && !closed) body += '<div class="exAns" data-ex="' + it.id + '">' + exAnswerHtml(it) + '</div>';
   body += '<div class="exFoot">'
     + (theory && !closed
         ? '<button class="btn" onclick="exAnswer(' + it.id + ')">提交答案</button>'
-        : (closed ? '' : '<a class="btn" href="#/p/' + it.id + '">去题目页作答 →</a>'))
-    + '<a class="btn ghost" href="#/p/' + it.id + '">在题目页打开</a>'
+        : (closed ? '' : '<a class="btn" href="' + href + '">去题目页作答 →</a>'))
+    + '<a class="btn ghost" href="' + href + '">在题目页打开</a>'
     + (closed ? '<span class="exMsg">这次考试已交卷，答案与分数都定住了；想看解析去题目页。</span>' : '')
     + '<span class="exMsg" id="exMsg' + it.id + '"></span></div>';
   /* 只有「还开着、又能直接作答」的题默认展开：交过卷的卷子全是复习用，
@@ -3362,7 +3359,7 @@ async function exAnswer(pid){
   if (msg){ msg.className = 'exMsg'; msg.textContent = '正在判题…'; }
   try {
     const r = await api('/api/submissions', { method: 'POST', body: {
-      problem_id: pid, code: code, lang: 'text', interpreter: 'text' } });
+      problem_id: pid, code: code, lang: 'text', interpreter: 'text', exam_run_id: EX_RUN.id } });
     const s = await exPoll(r.id);
     if (!s){ if (msg){ msg.className = 'exMsg err'; msg.textContent = '判题超时了，去「我的提交」看结果'; } return; }
     const ok = s.verdict === 'AC';
@@ -3382,9 +3379,11 @@ async function exAnswer(pid){
    重绘会把别的题里已经写了一半的答案冲掉，也会把折叠状态重置 */
 async function exRefreshRun(){
   if (!EX_RUN) return;
+  const version = routeVersion;
   let d;
   try { d = await api('/api/exam/' + EX_RUN.id); } catch(e){ return; }
-  if (!EX_RUN || SET.view !== 'examOne') return;
+  if (version !== routeVersion || !EX_RUN || SET.view !== 'examOne' || SET.id !== d.id) return;
+  if (d.closed && !EX_RUN.closed) return viewExamOne(d.id, {keepScroll:true});
   EX_RUN = d;
   d.items.forEach(it => {
     const st = document.getElementById('exSt' + it.id);
@@ -3757,6 +3756,8 @@ function renderProblem(){
   const isChoice = !!p.is_choice;
   const isJudge = questionTypeKey(p) === 'true_false';
   const draftKey = LS.draft(p.id);
+  // 本场考试与普通练习的输入互不覆盖。空对象表示本场尚未作答。
+  const examDraft = typeof Learning !== 'undefined' && Learning.examAnswer?.(p.id);
 
   const sequence = problemSequence(subject);
   const position = sequence.findIndex(x => x.id === p.id);
@@ -3899,17 +3900,20 @@ function renderProblem(){
         + '引号加不加也认。</div>'
         + '<textarea class="editor cmdBox' + (multiCmd ? ' cmdMulti' : '') + '" id="codeBox" spellcheck="false" rows="'
         + (multiCmd ? '7' : '2') + '" placeholder="'
-        + (multiCmd ? '一行一条命令，例：cd /tmp ⏎ mkdir lab ⏎ ls -l lab' : '例：ls -la /etc') + '">' + esc(draftOf(draftKey)) + '</textarea>';
+        + (multiCmd ? '一行一条命令，例：cd /tmp ⏎ mkdir lab ⏎ ls -l lab' : '例：ls -la /etc') + '">' + esc(examDraft ? examDraft.text || '' : draftOf(draftKey)) + '</textarea>';
     } else {
       right += '<div class="hintline">把答案写在这里（大小写、首尾空格、多余标点都会自动忽略）。</div>'
         + '<textarea class="editor" id="codeBox" style="min-height:110px" placeholder="'
-        + (isJudge ? '填「对」或「错」' : '填你的答案') + '">' + esc(draftOf(draftKey)) + '</textarea>';
+        + (isJudge ? '填「对」或「错」' : '填你的答案') + '">' + esc(examDraft ? examDraft.text || '' : draftOf(draftKey)) + '</textarea>';
     }
   } else {
     const pre = p.last_submission && p.last_submission.code;
     let existingDraft = null;
-    draftOf(draftKey);
-    try { existingDraft = localStorage.getItem(draftKey); } catch(e){}
+    if (examDraft) existingDraft = examDraft.text || '';
+    else {
+      draftOf(draftKey);
+      try { existingDraft = localStorage.getItem(draftKey); } catch(e){}
+    }
     const val = existingDraft !== null ? existingDraft : (pre || '');
     right += '<div class="hintline" id="langHint"></div>'
       + (pre !== undefined && pre !== null ? '<details class="previousCode"><summary>查看上次提交代码</summary><pre>' + esc(pre) + '</pre><button type="button" class="btn ghost" onclick="loadPreviousCode()">载入此代码（覆盖当前编辑内容）</button></details>' : '')
@@ -4016,6 +4020,10 @@ function loadPreviousCode(){
   onCodeInput();
 }
 function onCodeInput(){
+  if (CUR && typeof Learning !== 'undefined' && Learning.examAnswer?.(CUR.id)) {
+    Learning.capture();
+    return;
+  }
   if (CUR) { try { localStorage.setItem(LS.draft(CUR.id), codeValue()); } catch(e){} }
 }
 
@@ -4142,7 +4150,8 @@ async function doSubmit(){
   rb.innerHTML = verdictHtml('pending', '正在提交…', '');
   try {
     const r = await api('/api/submissions', { method:'POST',
-      body: { problem_id: p.id, code: code, lang: lang, interpreter: interp } });
+      body: { problem_id: p.id, code: code, lang: lang, interpreter: interp,
+              exam_run_id: examRunForProblem(p.id) } });
     pollSubmission(r.id);
   } catch(e){
     if (String(e.message) === 'NO_BACKEND'){ OFFLINE = true; renderButtons(); }
@@ -4196,7 +4205,8 @@ async function doSubmitPythonLocal(){
     const r = await PythonLocal.submit(p, code, (done, total) => {
       if (version === routeVersion && SET.view === 'p' && CUR && CUR.id === p.id) rb.innerHTML = verdictHtml('judging', '正在评测 ' + done + '/' + total, '');
     });
-    saveLocalSubmission(p, r, code, p.line === 'cpp' ? lang : 'python');
+    if (!r?.verdict || r.verdict === 'IE') throw Error(r?.message || r?.error || '评测环境失败');
+    saveLocalSubmission(p, r, code, 'python');
     setLocalProgress(p.id, r.score, r.max_score);
     if (version === routeVersion && SET.view === 'p' && CUR && CUR.id === p.id){ RESULT = r; renderResult(r); }
     afterJudgeRefresh();
@@ -4220,7 +4230,8 @@ async function doSubmitCppLocal(){
         ? verdictHtml('judging', '正在加载 C/C++ 编译器 ' + n + '%', '')
         : verdictHtml('judging', '正在评测 ' + n + '/' + total, '');
     });
-    saveLocalSubmission(p, r, code, p.line === 'cpp' ? lang : 'python');
+    if (!r?.verdict || r.verdict === 'IE') throw Error(r?.message || r?.error || '评测环境失败');
+    saveLocalSubmission(p, r, code, lang);
     setLocalProgress(p.id, r.score, r.max_score);
     if (version === routeVersion && SET.view === 'p' && CUR && CUR.id === p.id){ RESULT = r; renderResult(r); }
     afterJudgeRefresh();
@@ -4957,8 +4968,24 @@ const CPP_TOPIC_LECTURE = [
   [/函数与参数传递|递归与递推/, '03'],
   [/数组|指针与引用|字符数组|字符串|链表/, '06'],
   [/排序与查找|结构体|共用体/, '09'],
-  [/动态规划|贪心|综合模拟|数学/, '10'],
+  [/综合模拟|数学/, '10'],
 ];
+/* 编程专题没有固定讲号。先检索算法本身，其次才考虑题目所用的工具，
+   无匹配时保留真实的分节目录。不要拿通用小结代替算法讲义。 */
+function cppAlgorithmGuide(p){
+  if (p.subject !== 'cpp' || !/^C\+\+\s*编程\s*·\s*(?:贪心|动态规划)/.test(p.source_section || '')) return null;
+  const query = [p.title, ...(p.tags || [])].join(' ');
+  if (/二分|LIS/.test(query)) return {index:'cpp-10-00', tool:/二分|lower_bound/};
+  if (/优先队列|哈夫曼/.test(query)) return {index:'cpp-10-00', tool:/priority_queue/};
+  if (/比较器/.test(query)) return {index:'cpp-10-00', tool:/lambda.*比较器/};
+  if (/单调栈/.test(query)) return {index:'cpp-10-00', tool:/\bstack\b/};
+  if (/排序|活动选择|不重叠区间|无重叠区间|区间选点|会议室|性价比|田忌赛马/.test(query))
+    return {index:'cpp-10-00', tool:/\bsort\b.*(?:升序|排序)/};
+  if (/递归|记忆化|斐波那契/.test(query)) return {index:'cpp-03-00', section:/递归/};
+  if (/字符串|编辑距离|单词拆分|回文/.test(query)) return {index:'cpp-06-00', section:/字符串|数组/};
+  return {index:'cpp-06-00', section:/数组|vector/};
+}
+
 function noteSlugForProblem(p){
   const sec = String(p.source_section || '');
   const line = SUBJECT_LINE[p.subject || 'python'];
@@ -4973,6 +5000,8 @@ function noteSlugForProblem(p){
     return 'linux-cmd';
   }
   if (/^C\+\+\s*编程\s*·/.test(sec)){
+    const guide = cppAlgorithmGuide(p);
+    if (guide) return guide.index;
     for (const [re, lec] of CPP_TOPIC_LECTURE) if (re.test(sec)) return 'cpp-' + lec + '-00';
     return 'cpp-overview';
   }
@@ -5002,7 +5031,7 @@ function noteTargetForProblem(p, kp){
   if (!kp || !kp.items) return primary;
   const hits = findKnowledgePoints(p, kp);
   if (!hits.length) return primary;
-  if (isLectureNoteSlug(primary)){
+  if (isLectureNoteSlug(primary) && !cppAlgorithmGuide(p)){
     const prefix = primary.slice(0, -3);           // 例如 'py-02-'
     const same = hits.find(h => String(h.s).startsWith(prefix));
     return same ? same.s : primary;               // 同讲没命中再退回讲索引
@@ -5049,7 +5078,7 @@ let NOTES_KP = null, NOTES_KP_LOAD = null, NOTES_KP_TRY = 0;
 async function loadNotesKp(){
   if (NOTES_KP) return NOTES_KP;
   if (!NOTES_KP_LOAD){
-    const url = './notes/kp.json' + (NOTES_KP_TRY ? '?retry=' + NOTES_KP_TRY : '');
+    const url = './notes/kp.json?v=20261230p2' + (NOTES_KP_TRY ? '&retry=' + NOTES_KP_TRY : '');
     NOTES_KP_LOAD = fetch(url, { cache:'no-store' })
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(d => { NOTES_KP = d; return d; })
@@ -5079,7 +5108,37 @@ function kpQueryFor(p){
   return [...terms].slice(0, 60);
 }
 
+function algorithmPoints(p, kp, guide){
+  // 用完整题名区分同名的贪心和 DP 题，兼容不同题库的编号。旧索引保留工具和目录回退。
+  const card = kp.algorithms?.[p.title];
+  if (card) return [card];
+  const title = String(p.title || '').replace(/^【[^】]+】/, '');
+  const terms = [title, ...(p.tags || [])].filter(x => x && x.length >= 2 &&
+    !/^(?:DP|贪心|数组|字符串|排序|区间|匹配|模拟|删除|倒序|二分|比较器|优先队列)$/i.test(x));
+  const family = /贪心/.test(p.source_section) ? /贪心/ : /动态规划|\bDP\b/i;
+  let best = null, score = 0, support = null;
+  for (const it of kp.items || []){
+    if (it.l !== 'cpp' || /小结|速览|附录|陷阱|目录|总览|索引/.test(it.t)) continue;
+    const body = it.p.join(' ');
+    const rank = terms.some(q => it.t.includes(q)) ? 4 :
+      terms.some(q => q.length >= 3 && body.includes(q)) ? 3 :
+      family.test(it.t) ? 2 : family.test(body) ? 1 : 0;
+    if (rank > score){ score = rank; best = it; }
+    if (!support && guide.tool && it.s.startsWith(guide.index.slice(0, -2))){
+      const examples = it.p.filter(line => guide.tool.test(line));
+      if (examples.length) support = {...it, p:examples};
+    }
+  }
+  if (best || support) return [best || support];
+  const dir = kp.directories?.[guide.index];
+  if (!dir) return [];  // 旧版索引仍可通过题面链接打开目录
+  const sections = dir.p.filter(s => guide.section?.test(s));
+  return [{...dir, p:sections.length ? sections : dir.p}];
+}
+
 function findKnowledgePoints(p, kp){
+  const guide = cppAlgorithmGuide(p);
+  if (guide) return algorithmPoints(p, kp, guide);
   const line = SUBJECT_LINE[p.subject || 'python'];
   const primary = noteSlugForProblem(p);
   const lecPrefix = isLectureNoteSlug(primary) ? primary.slice(0, -3) : '';
@@ -5118,7 +5177,7 @@ async function fillResultKp(p){
     let h = '<div class="kpHead"><b>相关知识点</b>'
       + '<span>按本讲笔记整理 · 点标题看原文</span></div>';
     for (const it of hits){
-      h += '<div class="kpItem"><a class="kpTitle" href="#/notes/' + it.s + '">'
+      h += '<div class="kpItem"><a class="kpTitle" href="#/notes/' + esc(it.s) + '">'
         + esc(it.t) + ' ↗</a><ul>'
         + (it.p || []).slice(0, 3).map(s => '<li>' + esc(s) + '</li>').join('')
         + '</ul></div>';
@@ -5474,8 +5533,10 @@ function progressBundle(){
   };
 }
 
-function exportProgress(){
-  const b = progressBundle();
+async function exportProgress(){
+  const b = JSON.parse(JSON.stringify(progressBundle()));
+  try { await ProgressMap.attach(b); }
+  catch(e) { toast('导出未完成：' + (e.message || e), 'err'); return false; }
   const d = new Date(), p = n => String(n).padStart(2,'0');
   const name = 'pta-progress-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate())
              + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
@@ -5486,6 +5547,7 @@ function exportProgress(){
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast('已导出：' + Object.keys(b.local).length + ' 道题 + '
         + Object.keys(b.drafts).length + ' 份草稿 + ' + Object.keys(b.mastery).length + ' 条复习标注', 'ok');
+  return true;
 }
 
 function importProgress(ev){
@@ -5524,7 +5586,7 @@ function importProgress(ev){
         score:Number(x.score)||0, max_score:Number(x.max_score)||0, passed:Number(x.passed)||0, total:Number(x.total)||0
       }));
       const merged = new Map();
-      [...localSubmissions(), ...incoming].forEach(x => merged.set(JSON.stringify([x.problem_id,x.created_at,x.code,x.verdict]), x));
+      [...incoming, ...localSubmissions()].forEach(x => merged.set(JSON.stringify([x.problem_id,x.created_at,x.code,x.verdict]), x));
       const counts = {};
       for (const item of merged.values()) counts[item.problem_id] = (counts[item.problem_id] || 0) + 1;
       Object.keys(counts).forEach(pid => { if (m[pid]) m[pid].attempts = Math.max(m[pid].attempts, counts[pid]); });
@@ -5544,6 +5606,7 @@ function importProgress(ev){
           _remoteNote:current._remoteNote || (typeof incoming._remoteNote === 'string' ? incoming._remoteNote.slice(0,NOTE_MAX) : ''),
           is_starred: current.is_starred || incoming.is_starred ? 1 : 0,
           note: current.note || note,
+          reason: current.reason?.length ? current.reason : (Array.isArray(incoming.reason) ? incoming.reason : []),
           level: [0,1,2].includes(current.level) ? current.level : ([0,1,2].includes(incoming.level) ? incoming.level : 0)};
       });
       _masteryWrite(all);
@@ -5613,11 +5676,12 @@ document.addEventListener('keydown', e => {
 });
 
 </script>
-<script src="learning.js?v=20261206-p1"></script>
-<script src="learning-tools.js?v=20261206-p0"></script>
+<script src="progress-map.js?v=20261230p0"></script>
+<script src="learning.js?v=20261230p1"></script>
+<script src="learning-tools.js?v=20261230p1"></script>
 <script src="mobile.js?v=20261023-2"></script>
 <script src="snippets.js?v=20261023-1"></script>
-<script src="lab.js?v=20261023-1"></script>
+<script src="lab.js?v=20261230p2"></script>
 <script src="run-check.js?v=20261109b"></script>
 <script>boot(false);
 try { if (!localStorage.getItem(judgeNoticeKey)) openJudgeNotice(); }

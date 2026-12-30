@@ -1,13 +1,16 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const root = path.resolve(process.cwd(), 'docs');
-const require = createRequire(path.join(process.cwd(), 'experiments/pyodide-judge/noop.js'));
-const puppeteer = require('puppeteer-core');
+import { siteDir as root, launchBrowser, newTestPage, openProblem, blockEditorBundle, waitForEditorFallback } from './ui_browser.mjs';
+
+const bank = JSON.parse(fs.readFileSync(path.join(root, 'problems.json'), 'utf8'));
+const [first, second] = bank.items.filter(p => p.line === 'python');
+const cpp = bank.items.find(p => p.subject === 'ds' && p.line === 'cpp');
+if (!second || !cpp) throw new Error('缺少编辑器测试所需的两道 Python 题或数据结构编程题');
+
 const server = http.createServer((req,res) => {
   const file = path.join(root, decodeURIComponent(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]));
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(file, (e,data) => {
     if (e) {res.writeHead(404).end();return;}
     const ext = path.extname(file);
@@ -15,16 +18,16 @@ const server = http.createServer((req,res) => {
     res.end(data);
   });
 });
-await new Promise(r=>server.listen(0,r));
+await new Promise(r=>server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}`;
-const browser = await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
-const page = await browser.newPage();
+const browser = await launchBrowser();
+const page = await newTestPage(browser);
 const errors=[];
 page.on('pageerror',e=>errors.push(String(e)));
 const check=(name,ok)=>{if(!ok) throw Error(name); console.log('PASS '+name)};
+const openEditor = id => openProblem(page, url + '/', id, '#codeEditor:not([hidden]) .cm-content');
 try {
-  await page.goto(url+'/#/p/1');
-  await page.waitForSelector('#codeEditor .cm-content',{timeout:20000});
+  await openEditor(first.id);
   check('Python editor mounted',await page.$eval('#codeBox',e=>e.style.display==='none'));
   await page.click('.cm-content');
   await page.keyboard.type('if True:');
@@ -43,10 +46,10 @@ try {
   await page.keyboard.press('Escape'); await page.keyboard.press('Tab');
   check('Esc then Tab leaves editor',await page.evaluate(()=>!document.activeElement?.classList.contains('cm-content')));
   const draft=await page.evaluate(()=>codeValue());
-  await page.goto(url+'/#/p/2'); await page.waitForSelector('#codeEditor .cm-content');
-  await page.goto(url+'/#/p/1'); await page.waitForSelector('#codeEditor .cm-content');
+  await openEditor(second.id);
+  await openEditor(first.id);
   check('draft survives problem switch',await page.evaluate(d=>codeValue()===d,draft));
-  await page.goto(url+'/#/p/57'); await page.waitForSelector('#codeEditor .cm-content');
+  await openEditor(cpp.id);
   await page.click('.cm-content'); await page.keyboard.type('int main() {}');
   const before=await page.evaluate(()=>codeValue());
   await page.select('#langSel','c');
@@ -93,14 +96,10 @@ try {
   await page.waitForFunction(() => window.__capturedCode !== null);
   check('run reads CodeMirror contents',await page.evaluate(()=>window.__capturedCode===codeValue()));
   check('no page error',errors.length===0);
-  const fallbackPage = await browser.newPage();
-  await fallbackPage.setRequestInterception(true);
-  /* 按 pathname 判，不能按整串 url —— 真实请求带 `?v=<版本号>` 查询串，
-     用 endsWith('/editor/editor.js') 永远匹配不上，拦截等于没生效。 */
-  fallbackPage.on('request',req=>new URL(req.url()).pathname.endsWith('/editor/editor.js') ? req.abort() : req.continue());
-  await fallbackPage.goto(url+'/#/p/1');
-  await fallbackPage.waitForSelector('#codeBox');
-  await new Promise(r=>setTimeout(r,350));
+  const fallbackPage = await newTestPage(browser);
+  await blockEditorBundle(fallbackPage);
+  await fallbackPage.goto(url + '/#/p/' + first.id);
+  await waitForEditorFallback(fallbackPage);
   check('bundle failure falls back to textarea',await fallbackPage.$eval('#codeBox',e=>getComputedStyle(e).display!=='none'));
   await fallbackPage.close();
 } finally {await browser.close();server.close();}

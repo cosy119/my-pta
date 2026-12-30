@@ -24,37 +24,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-
-function loadDep(name, extra) {
-  const tries = [createRequire(import.meta.url)];
-  const dirs = [process.env.NODE_MODULES_DIR, ...(extra || [])].filter(Boolean);
-  for (const d of dirs) tries.push(createRequire(path.join(d, 'noop.js')));
-  for (const req of tries) {
-    try { return req(name); } catch (e) { /* 试下一个 */ }
-  }
-  console.error('找不到 ' + name + '。\n'
-    + '  装：npm install ' + name + '\n'
-    + '  然后：NODE_MODULES_DIR=<含它的目录> node tools/ui_e2e_wrongbook.mjs');
-  process.exit(3);
-}
-const puppeteer = loadDep('puppeteer-core',
-  [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
-
-const CHROME_PATHS = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
-const CHROME = CHROME_PATHS.find(p => fs.existsSync(p));
-if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
-
+import { siteDir as DOCS, launchBrowser, newTestPage } from './ui_browser.mjs';
 const ROOT = process.cwd();
-const PY = process.env.PTA_PY || 'D:/Pythontools/Python/python.exe';
-const LIVE_PORT = 8801;
-const LIVE_WEB_PORT = 8802;   // docs/ + /api 反代
-const STATIC_PORT = 8803;     // docs/ 纯静态（无后端）
+const PY = process.env.PTA_PY || (process.platform === 'win32' ? 'python' : 'python3');
 
 let passed = 0, failed = 0;
 const fails = [];
@@ -74,7 +46,7 @@ const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
   '.json':'application/json; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.wasm':'application/wasm', '.txt':'text/plain; charset=utf-8', '.mjs':'text/javascript; charset=utf-8' };
 
-function serveStatic(dir, port, apiProxy) {
+function serveStatic(dir, apiProxy) {
   return new Promise((resolve, reject) => {
     const srv = http.createServer((req, res) => {
       const pathname = decodeURIComponent(String(req.url || '/').split('?')[0]);
@@ -98,7 +70,7 @@ function serveStatic(dir, port, apiProxy) {
       fs.createReadStream(f).pipe(res);
     });
     srv.on('error', reject);
-    srv.listen(port, '127.0.0.1', () => resolve(srv));
+    srv.listen(0, '127.0.0.1', () => resolve(srv));
   });
 }
 
@@ -116,33 +88,58 @@ async function waitApp(page, sel, timeout = 90000) {
   if (sel) await page.waitForSelector(sel, { timeout });
 }
 
-async function waitJson(url, tries = 200) {
-  for (let i = 0; i < tries; i++) {
-    try {
-      const r = await fetch(url);
-      if (r.ok) return await r.json();
-    } catch (e) { /* 还没起来 */ }
-    await sleep(400);
-  }
-  return null;
+// 让系统分配端口。只在自己的子进程成功监听后，才查询它的健康接口。
+function waitBackend(be) {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('uvicorn 启动超时')), 90000);
+    let output = '';
+    be.stderr.setEncoding('utf8');
+    be.stderr.on('data', chunk => {
+      output = (output + chunk).slice(-4096);
+      const ready = output.match(/Uvicorn running on http:\/\/127\.0\.0\.1:(\d+)\s/);
+      if (ready) {
+        clearTimeout(timeout);
+        resolve(Number(ready[1]));
+      }
+    });
+    be.once('error', error => { clearTimeout(timeout); reject(error); });
+    be.once('close', code => {
+      clearTimeout(timeout);
+      reject(new Error('uvicorn 启动失败（' + code + '）\n' + output));
+    });
+  });
+}
+
+async function waitSynced(page, pid, patch) {
+  await page.waitForFunction((id, fields) => {
+    const item = masteryOf(id);
+    return !OFFLINE && item._dirty === false &&
+      Object.entries(fields).every(([key, value]) => item[key] === value);
+  }, { timeout: 15000 }, pid, patch);
 }
 
 /* ---------- 一、在线（真后端 + 测试库） ---------- */
-async function runOnline(browser) {
+async function runOnline(browser, base) {
   console.log('\n[1] 在线模式（真 uvicorn + 测试库）');
-  const page = await browser.newPage();
+  const page = await newTestPage(browser);
   await page.setViewport({ width: 1280, height: 900 });
   const errs = [];
   page.on('pageerror', e => errs.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  page.on('console', m => {
+    // 屏蔽外部域名后，系统安全软件注入的脚本会加载失败。保留其他控制台错误及全部 pageerror。
+    if (m.type() !== 'error') return;
+    if (/^https?:\/\/gc\.kis\.v2\.scr\.kaspersky-labs\.com\//.test(m.location().url)
+        && /Failed to load resource/.test(m.text())) return;
+    errs.push('console: ' + m.text());
+  });
 
-  const base = `http://127.0.0.1:${LIVE_WEB_PORT}`;
   await page.goto(base + '/#/wrongbook', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await waitApp(page, '.wbHero');
 
-  // 起点：新用户（全新 token）→ 空态
-  const emptyTxt = await page.evaluate(() => (document.querySelector('.wbHint') || {}).textContent || '');
-  ok('新用户进错题本是空态', /还什么都没有/.test(emptyTxt), emptyTxt.slice(0, 40));
+  ok('测试后端确实在线', await page.evaluate(() => !OFFLINE));
+  ok('新用户进错题本是空态', await page.evaluate(() =>
+    document.querySelector('#app .emptyStudy a[href="#/"]')?.textContent.includes('去做第一题')
+    && !document.querySelector('.wbItem, .wbStats')));
   ok('导航有「错题本」入口且高亮',
     await page.evaluate(() => {
       const a = document.getElementById('navWB');
@@ -159,7 +156,7 @@ async function runOnline(browser) {
   });
   ok('题集列表里每题都有星标按钮', pid > 0, 'pid=' + pid);
   await page.click('table.ptable .wbStarSm');
-  await sleep(900);
+  await waitSynced(page, pid, { is_starred: 1 });
   ok('点一下星星就变实心',
     await page.evaluate(id => {
       const b = document.querySelector('td.c-tt .wbStarSm[data-star="' + id + '"]');
@@ -203,7 +200,10 @@ async function runOnline(browser) {
     (document.querySelector('.wbItem .wbEditor .cnt') || {}).textContent || '');
   ok('字数计数器跟着走', counter.startsWith(String(NOTE.length)), counter);
   await page.click('.wbItem .wbEditor button[data-act="save"]');
-  await sleep(900);
+  await waitSynced(page, pid, { note: NOTE });
+  const saved = await page.evaluate(() => api('/api/wrongbook'));
+  ok('直接从测试后端读回同一题的收藏与备注',
+    saved.items.some(item => item.id === pid && item.is_starred && item.note === NOTE));
   const noteView = await page.evaluate(() =>
     (document.querySelector('.wbItem .wbNote') || {}).textContent || '');
   ok('保存后备注显示出来', noteView === NOTE, noteView.slice(0, 30));
@@ -225,7 +225,7 @@ async function runOnline(browser) {
 
   // 掌握度三档
   await page.click('.wbItem .wbLvl button[data-l="1"]');
-  await sleep(700);
+  await waitSynced(page, pid, { level: 1 });
   ok('掌握度能改（薄弱）',
     await page.evaluate(() =>
       !!document.querySelector('.wbItem .wbLvl button[data-l="1"].on')));
@@ -251,7 +251,7 @@ async function runOnline(browser) {
   await page.evaluate(() => { document.querySelector('[data-pnotebox] .wbEditor textarea').value = ''; });
   await page.type('[data-pnotebox] .wbEditor textarea', '在题面改的备注', { delay: 6 });
   await page.click('[data-pnotebox] .wbEditor button[data-act="save"]');
-  await sleep(900);
+  await waitSynced(page, pid, { note: '在题面改的备注' });
   ok('题面能改备注，且留在题面（没被甩到错题本）',
     page.url().indexOf('/#/p/') >= 0
     && await page.evaluate(() => document.querySelector('[data-pnotebox] .wbNote').textContent === '在题面改的备注'));
@@ -260,7 +260,7 @@ async function runOnline(browser) {
   await page.click('[data-pnotebox] .wbNote');
   await page.waitForSelector('[data-pnotebox] .wbEditor:not([hidden]) button[data-act="delnote"]', { timeout: 8000 });
   await page.click('[data-pnotebox] .wbEditor button[data-act="delnote"]');
-  await sleep(900);
+  await waitSynced(page, pid, { note: '' });
   await page.goto(base + '/#/wrongbook', { waitUntil: 'domcontentloaded' });
   await waitApp(page, '.wbStats');
   const notedZero = await page.evaluate(() => {
@@ -275,13 +275,12 @@ async function runOnline(browser) {
 }
 
 /* ---------- 二、离线（发布产物 docs/，没有后端） ---------- */
-async function runOffline(browser) {
+async function runOffline(browser, base) {
   console.log('\n[2] 离线模式（只服务 docs/，没有后端）');
-  const page = await browser.newPage();
+  const page = await newTestPage(browser);
   await page.setViewport({ width: 1280, height: 900 });
   const errs = [];
   page.on('pageerror', e => errs.push(String(e)));
-  const base = `http://127.0.0.1:${STATIC_PORT}`;
 
   await page.goto(base + '/#/set/python', { waitUntil: 'domcontentloaded' });
   await waitApp(page, 'table.ptable .wbStarSm');
@@ -298,7 +297,7 @@ async function runOffline(browser) {
     return b ? parseInt(b.dataset.star, 10) : 0;
   });
   await page.click('table.ptable .wbStarSm');
-  await sleep(500);
+  await page.waitForSelector('table.ptable .wbStarSm.on');
   ok('离线点星星也能亮（本地存）',
     await page.evaluate(id => {
       const b = document.querySelector('td.c-tt .wbStarSm[data-star="' + id + '"]');
@@ -318,7 +317,7 @@ async function runOffline(browser) {
   await page.waitForSelector('.wbEditor:not([hidden]) textarea', { timeout: 8000 });
   await page.type('.wbItem .wbEditor textarea', '离线写的备注', { delay: 6 });
   await page.click('.wbItem .wbEditor button[data-act="save"]');
-  await sleep(600);
+  await page.waitForFunction(id => masteryOf(id).note === '离线写的备注', {}, pid);
 
   // ★ 刷新（离线）后还得在 —— localStorage 的持久性
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -343,7 +342,7 @@ const LIVE_URL = 'https://cosy119.github.io/my-pta/';
 
 async function runLive(browser) {
   console.log('\n[3] 线上 Pages（' + LIVE_URL + '）');
-  const page = await browser.newPage();
+  const page = await newTestPage(browser);
   await page.setViewport({ width: 1400, height: 950 });
   const errs = [];
   const bad = [];
@@ -360,9 +359,8 @@ async function runLive(browser) {
   ok('线上错题本首屏渲染', await page.evaluate(() => !!document.querySelector('.wbHero')));
   ok('线上导航「错题本」高亮',
     await page.evaluate(() => (document.getElementById('navWB') || {}).className === 'on'));
-  ok('线上统计卡 4 张', await page.evaluate(() => document.querySelectorAll('.wbStats .wbStat').length) === 4);
   ok('线上识别为离线（Pages 无后端）',
-    await page.evaluate(() => /离线/.test((document.getElementById('offlineTag') || {}).textContent || '')));
+    await page.evaluate(() => OFFLINE && document.getElementById('offlineTag').style.display !== 'none'));
 
   // 收藏一道没做过的题
   await page.goto(LIVE_URL + '#/set/python', { waitUntil: 'domcontentloaded' });
@@ -382,6 +380,7 @@ async function runLive(browser) {
 
   await page.goto(LIVE_URL + '#/wrongbook', { waitUntil: 'domcontentloaded' });
   await waitApp(page, '.wbStats', 90000);
+  ok('线上收藏后统计卡 4 张', await page.evaluate(() => document.querySelectorAll('.wbStats .wbStat').length) === 4);
   const st = await page.evaluate(() => ({
     on: (document.querySelector('.wbSeg button.on') || {}).dataset?.k || '',
     items: document.querySelectorAll('.wbItem').length,
@@ -429,45 +428,36 @@ async function runLive(browser) {
 console.log('='.repeat(72));
 console.log('错题本 / 收藏 —— 真 Chrome 端到端');
 console.log('='.repeat(72));
-console.log('Chrome:', CHROME);
-
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-wb-'));
-
-// 后端：测试库
-const dbPath = path.join(ROOT, 'data', '_bank_test.db');
-const procs = [];
-const be = spawn(PY, ['-m', 'uvicorn', 'app.main:app',
-  '--host', '127.0.0.1', '--port', String(LIVE_PORT), '--log-level', 'warning'], {
-  cwd: ROOT, env: Object.assign({}, process.env, { PTA_DB: dbPath }),
-  stdio: ['ignore', 'ignore', 'pipe'],
-});
-procs.push(be);
-be.stderr.on('data', d => { const s = String(d); if (/Traceback|Error/.test(s)) console.error('[uvicorn] ' + s.slice(0, 400)); });
-
-let staticSrv = null, staticSrv2 = null;
-let browser = null;
+const live = process.argv.includes('--live');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-wb-'));
+const dbPath = path.join(tmp, 'test.db');
+let staticSrv, staticSrv2, browser, be, closed;
 try {
-  const health = await waitJson(`http://127.0.0.1:${LIVE_PORT}/api/health`);
-  if (!health) throw new Error('后端没起来（uvicorn 启动失败？）');
+  // 覆盖任何继承的数据库和判题目录，不读写个人库或其他测试生成的库。
+  be = spawn(PY, ['-m', 'uvicorn', 'app.main:app',
+    '--host', '127.0.0.1', '--port', '0', '--no-use-colors', '--log-level', 'info'], {
+    cwd: ROOT,
+    env: {
+      ...process.env, PTA_DB: dbPath, PTA_TMP_JUDGE: path.join(tmp, 'judge'),
+      PTA_LOGS: path.join(tmp, 'logs'), PYTHONIOENCODING: 'utf-8',
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  closed = new Promise(resolve => be.once('close', resolve));
+  const port = await waitBackend(be);
+  const response = await fetch('http://127.0.0.1:' + port + '/api/health');
+  const health = await response.json();
+  if (!response.ok || !health.db || path.resolve(health.db) !== dbPath) {
+    throw new Error('后端没有使用本次独立的测试库，停止测试');
+  }
   console.log('后端就绪：' + health.db);
 
-  staticSrv = await serveStatic(path.join(ROOT, 'docs'), LIVE_WEB_PORT, LIVE_PORT);
-  console.log('在线前端就绪（docs/ + /api 反代）：http://127.0.0.1:' + LIVE_WEB_PORT);
-  staticSrv2 = await serveStatic(path.join(ROOT, 'docs'), STATIC_PORT);
-  console.log('离线前端就绪（docs/ 纯静态）：http://127.0.0.1:' + STATIC_PORT);
-
-  browser = await puppeteer.launch({
-    executablePath: CHROME,
-    headless: 'new',
-    userDataDir,
-    args: ['--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
-           '--disable-features=Translate', '--lang=zh-CN'],
-    defaultViewport: { width: 1280, height: 900 },
-  });
-
-  await runOnline(browser);
-  await runOffline(browser);
-  if (process.argv.includes('--live')) await runLive(browser);
+  staticSrv = await serveStatic(DOCS, port);
+  staticSrv2 = await serveStatic(DOCS);
+  browser = await launchBrowser({ live });
+  await runOnline(browser, 'http://127.0.0.1:' + staticSrv.address().port);
+  await runOffline(browser, 'http://127.0.0.1:' + staticSrv2.address().port);
+  if (live) await runLive(browser);
 } catch (e) {
   failed++;
   fails.push('异常：' + String(e && e.message || e));
@@ -476,8 +466,11 @@ try {
   if (browser) { try { await browser.close(); } catch (e) {} }
   if (staticSrv) { try { staticSrv.close(); } catch (e) {} }
   if (staticSrv2) { try { staticSrv2.close(); } catch (e) {} }
-  for (const p of procs) { try { p.kill(); } catch (e) {} }
-  try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (e) {}
+  if (be) {
+    be.kill();
+    await closed;
+  }
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
 }
 
 console.log('\n' + '='.repeat(72));

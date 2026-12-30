@@ -1,4 +1,4 @@
-/* Browser-only C/C++ judging. One compile, then isolated runs for all test cases. */
+/* Reuse the compiled program until a timeout terminates its worker. */
 (function (root) {
   'use strict';
   let worker = null, nextId = 1, busy = false;
@@ -66,10 +66,20 @@
         compiled.verdict === 'CE' ? compiled.detail : '');
       const verdicts = [], details = [], outputs = [], errors = [], times = [];
       for (let i = 0; i < cases.length; i++) {
+        // A timeout kills both the running program and its compiled artifact.
+        // Rebuild once before the next case, outside that case's time limit.
+        if (!worker) {
+          const restored = await compile(code, lang, progress);
+          if (restored.verdict !== 'OK') {
+            return emptyResult(problem, lang, 'IE', friendlyLoad(restored.detail));
+          }
+        }
         const c = cases[i];
         const limit = Math.max(3000, (Number(problem.time_limit_ms) || 1000) * 3);
         const run = await request({ type: 'run', stdin: c.stdin || '' }, limit);
         let verdict = run.verdict, detail = run.detail || '';
+        // A runtime failure invalidates the job even if an earlier case was WA/TLE.
+        if (verdict === 'IE') return emptyResult(problem, lang, 'IE', friendlyLoad(detail));
         if (verdict === 'OK') {
           const cmp = root.TextJudge.compare(c.expected_stdout || '', run.stdout || '',
             problem.checker || 'standard', Number(problem.float_eps) || 1e-6);
@@ -79,7 +89,6 @@
         verdicts.push(verdict); details.push(detail); outputs.push(run.stdout || '');
         errors.push(run.stderr || ''); times.push(run.ms || 0);
         if (progress) progress('case', i + 1, cases.length);
-        if (verdict === 'TLE' || verdict === 'IE') break;
       }
       const grade = root.TextJudge.grade(cases.map(c => c.points), verdicts,
         Number(problem.total_score) || 0);

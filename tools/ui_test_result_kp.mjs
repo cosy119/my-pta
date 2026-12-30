@@ -101,7 +101,7 @@ async function run() {
   }
 
   console.log('[1] 静态映射与索引覆盖');
-  const pFile = s => path.join(DOCS, 'notes', 'p', s + '.json');
+  const pFile = s => path.join(DOCS, 'notes', 'p', s.split('#')[0] + '.json');
   let noChip = 0, badChip = 0, noKp = 0, badKp = 0;
   for (const p of BANK.items) {
     const slug = win.noteSlugForProblem(p);
@@ -121,10 +121,50 @@ async function run() {
     const primary = win.noteSlugForProblem(p);
     const t = win.noteTargetForProblem(p, KP);
     if (!t || !fs.existsSync(pFile(t))) badTarget++;
-    if (win.isLectureNoteSlug(primary) && t !== primary && !t.startsWith(primary.slice(0, -3))) crossLecture++;
+    if (win.isLectureNoteSlug(primary) && !win.cppAlgorithmGuide(p) && t !== primary && !t.startsWith(primary.slice(0, -3))) crossLecture++;
   }
   check('全库直达目标都指向真实笔记分节', badTarget === 0, '坏 ' + badTarget);
   check('讲次题直达目标不跨讲', crossLecture === 0, '跨讲 ' + crossLecture);
+
+  const math = BANK.items.find(p => p.title === 'math 模块');
+  const shown = win.findKnowledgePoints(math, KP).flatMap(card => card.p.slice(0, 3));
+  check('模块知识卡均保留入口判断中的双等号',
+    shown.filter(x => x.includes('if __name__ == "__main__":')).length === 2);
+  check('C++ 知识卡保留模板实参', KP.items.some(it =>
+    it.l === 'cpp' && it.p.some(line => line.includes('vector<int> v(5)'))));
+  const algorithms = BANK.items.filter(p => p.subject === 'cpp' &&
+    /C\+\+\s*编程\s*·\s*(贪心|动态规划)/.test(p.source_section));
+  const targets = algorithms.map(p => win.noteTargetForProblem(p, KP));
+  check('贪心与动态规划专题不显示通用小结',
+    algorithms.length >= 40 && algorithms.every(p =>
+      win.findKnowledgePoints(p, KP).every(it => !/小结|速览|陷阱/.test(it.t))),
+    algorithms.length + ' 题 / ' + new Set(targets).size + ' 个目标');
+  const byTopic = topic => algorithms.find(p => p.title.endsWith(topic));
+  const edit = byTopic('编辑距离');
+  const editCard = win.findKnowledgePoints(edit, KP)[0];
+  check('40 个算法题均直达对应的小节，且重排题号后仍匹配', new Set(targets).size === algorithms.length &&
+    algorithms.every((p, i) => {
+      const [slug, heading] = targets[i].split('#');
+      const note = JSON.parse(fs.readFileSync(pFile(slug), 'utf8'));
+      const hit = win.findKnowledgePoints(p, KP)[0];
+      return p.title.endsWith('】' + heading) && note.md.split('\n').includes('## ' + heading) &&
+        hit.t === heading && hit.p.length === 3 && hit.s === targets[i] &&
+        win.noteTargetForProblem({...p, id: -1}, KP) === targets[i];
+    }));
+  check('编辑距离讲解边界和三种操作', editCard.s === 'cpp-dp#编辑距离' &&
+    ['空串', '插入', '删除', '替换'].every(word => editCard.p.join('').includes(word)));
+  const legacy = {...KP, algorithms:undefined};
+  const fallback = win.findKnowledgePoints(edit, legacy)[0];
+  check('旧索引没有专节时仍可跳转到原目录',
+    win.noteTargetForProblem(edit, legacy) === 'cpp-06-00' &&
+    fallback.p.some(t => t.includes('数组')) && fallback.p.some(t => t.includes('字符串')));
+  const specialized = {s:'cpp-12-02', l:'cpp', t:'编辑距离', p:['动态规划']};
+  check('有专门的算法讲义时优先于基础目录',
+    win.noteTargetForProblem(edit, {...legacy, items:[...KP.items, specialized]}) === specialized.s);
+  check('合并果子的卡片解释优先队列',
+    win.findKnowledgePoints(byTopic('合并果子'), KP)[0].p[0].includes('priority_queue'));
+  check('拼接最大数匹配比较器',
+    win.findKnowledgePoints(byTopic('拼接最大数'), KP)[0].p[0].includes('比较器'));
 
   console.log('\n[2] 真渲染结果卡（用户截图那道题）');
   win.location.hash = '#/p/1540';

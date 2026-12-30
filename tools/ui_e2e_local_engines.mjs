@@ -1,32 +1,10 @@
-/* ===================================================================
-   浏览器判题引擎的「下载失败 → 重试恢复」回归测试（真 Chrome）
-
-   背景（2026-10-15 线上踩到）
-   --------------------------
-   C/C++ 判题的编译器是 15.7 MB 的 clang.wasm.gz，用户下载中途被掐
-   （fetch 流报 "network error"）→ 评测机内部错误。这本身不是 bug；
-   **真 bug 是** cpp-worker.js 把 rejected 的 toolchainPromise 缓存住了，
-   之后每次点「提交并判题」都瞬间失败，唯一出路是刷新整页。
-   （和编辑器加载失败那次的坑是同一类：失败态被永久缓存。）
-
-   这个测试用自己的静态服务器伺服 docs/，第一次**故意掐断**
-   clang.wasm.gz（Python 侧则掐 pyodide.asm.wasm），断言：
-     [A] 第一次提交 → 判 IE，且提示里有人话指引（重试即可）
-     [B] 第二次提交（放行下载）→ 引擎真的重新加载，判出真实结果（不是再报 IE）
-   顺带这是浏览器 C/C++ / Python 判题的第一条端到端测试。
-
-   [0] 环境预检（2026-10-16 补）
-   --------------------------
-   有的 Windows 机器上浏览器会拒收 .zip：服务端发出 200 + 完整字节，页面只拿到
-   204 / 0 字节（实测与代理、Chrome 企业策略都无关，像是本机安全软件在拦）。
-   Pyodide 的标准库恰好就是 python_stdlib.zip → Python 起不来，报一句
-   'Failed to import encodings module'。这是**环境问题、不是产品缺陷**，
-   所以预检不过时明说并跳过 Python 两项，C/C++ 两项照跑。
-
-   用法：node tools/ui_e2e_local_engines.mjs   （无需后端，无需网络）
-   =================================================================== */
+/* 浏览器判题引擎断流回归。运行 node tools/ui_e2e_local_engines.mjs。
+   在随机回环端口以正确 MIME、长度和真实资源前缀返回 HTTP 200，然后断开。
+   Python 首次加载失败、Clang 自动重试两次仍失败时，均须能在同一页面从任务
+   列表恢复。验证旧进度、提交记录和复习计划不被环境错误改写。 */
 import fs from 'node:fs';
 import http from 'node:http';
+import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -40,13 +18,14 @@ function loadDep(name, extra) {
 }
 const puppeteer = loadDep('puppeteer-core', [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
 
-const CHROME_PATHS = [
+const CHROME_PATHS = [process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome', '/usr/bin/chromium',
 ];
-const CHROME = CHROME_PATHS.find(p => fs.existsSync(p));
+const CHROME = CHROME_PATHS.find(p => p && fs.existsSync(p));
 if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
 
 const DOCS = path.join(process.cwd(), 'docs');
@@ -60,66 +39,156 @@ const check = (name, ok, extra) => {
   else { FAIL.push(name); console.log('  [FAIL] ' + name + (extra !== undefined ? '  ' + extra : '')); }
 };
 const skip = (name, why) => { SKIP.push(name); console.log('  [SKIP] ' + name + (why ? '  ' + why : '')); };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-/* 每个资产名都可以被「掐断 N 次」：第 1..N 次请求直接断流（模拟下载中途被掐，
-   比返回 404/500 更接近真实故障 —— 流已经开了、正文传一半死掉）。 */
-const CUT = { 'clang.wasm.gz': 1, 'pyodide.asm.wasm': 1 };   // 资产名 → 还要掐几次
-const cutsMade = {};
+const scope = '/my-pta/';
+let cutting = null, errorPage = null;
+const downloads = new Map();
 
 function serveDir(root) {
-  const srv = http.createServer((req0, res) => {
-    const urlPath = decodeURIComponent(new URL(req0.url, 'http://x').pathname)
-      .replace(/^\/my-pta\//, '/').replace(/\.\./g, '');
-    const base = urlPath === '/' ? path.join(root, 'index.html') : path.join(root, urlPath);
+  const srv = http.createServer((req, res) => {
+    const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (!urlPath.startsWith(scope)) return res.writeHead(404).end();
+    const base = path.resolve(root, urlPath.slice(scope.length) || 'index.html');
+    if (!base.startsWith(root + path.sep)) return res.writeHead(404).end();
     const name = path.basename(base);
-    if (CUT[name] && (cutsMade[name] || 0) < CUT[name]) {
-      cutsMade[name] = (cutsMade[name] || 0) + 1;
-      res.writeHead(200, { 'Content-Type': MIME['.gz'], 'Content-Length': '999999' });
-      res.write(Buffer.alloc(1024));                 // 先给一点正文，让流真的开起来
-      setTimeout(() => res.destroy(), 50);            // 然后中途掐断 → 浏览器报 network error
-      return;
-    }
     fs.readFile(base, (err, data) => {
-      if (err) { res.writeHead(404); res.end('not found'); return; }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(base)] || 'application/octet-stream' });
+      if (err) return res.writeHead(404).end();
+      if (name === errorPage) {
+        const body = Buffer.from('<html><body>upstream error</body></html>');
+        // WASM 和 gzip 保留原 MIME，模拟只校验长度或 MIME 都无法发现的错误。
+        res.writeHead(200, { 'Content-Type': name.endsWith('.zip') ? 'text/html' : MIME[path.extname(base)],
+          'Content-Length': body.length, 'Cache-Control': 'max-age=600' });
+        console.log('  [错误页] HTTP 200 ' + name + ' ' + body.length + ' 字节');
+        res.end(body);
+        return;
+      }
+      // 同时覆盖 HTTP gzip 传输的 WASM 与未二次压缩的 .gz 文件。
+      const gzip = name === 'pyodide.asm.wasm';
+      if (gzip) data = gzipSync(data, { level: 1 });
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(base)] || 'application/octet-stream',
+        'Content-Length': data.length, 'Cache-Control': 'no-store',
+        ...(gzip ? { 'Content-Encoding': 'gzip' } : {}) });
+      if (name === cutting) {
+        const bytes = data.subarray(0, 128 * 1024);
+        res.write(bytes, () => setTimeout(() => {
+          res.destroy();
+          downloads.get(name).cuts++;
+          console.log('  [断流] ' + name + '  HTTP 200  ' + bytes.length + '/' + data.length + ' 字节');
+        }, 50));
+        return;
+      }
+      if (downloads.has(name)) downloads.get(name).full++;
       res.end(data);
     });
   });
   return new Promise(resolve => srv.listen(0, '127.0.0.1', () => resolve(srv)));
 }
 
-const resultText = page => page.evaluate(() =>
-  (document.getElementById('resultBox') || {}).innerText || '');
-const waitResult = (page, ms) => page.waitForFunction(() => {
-  const t = (document.getElementById('resultBox') || {}).innerText || '';
-  return t && !/正在(加载|评测)/.test(t);
-}, { timeout: ms, polling: 400 }).then(() => resultText(page));
+const snapshot = page => page.evaluate(() => ({
+  progress: localProgress(), submissions: localSubmissions(), review: Learning.data().review || {}
+}));
 
-async function openProblem(page, BASE, id) {
-  await page.evaluate(i => { location.hash = '#/p/' + i; }, id);
-  await page.waitForFunction(() => !!document.getElementById('btnSubmit'), { timeout: 30000 });
-  await sleep(400);
+async function errorPageRecovery(page, resource) {
+  errorPage = path.basename(resource);
+  const url = resource + '?probe=error';
+  const expected = fs.statSync(path.join(DOCS, resource)).size;
+  const bad = await page.evaluate(async url => {
+    try { await (await fetch(url)).arrayBuffer(); return false; }
+    catch { return true; }
+  }, url);
+  check(resource + ' 拒绝 HTTP 200 错误页且未写入缓存',
+    bad && !await page.evaluate(async url => !!await caches.match(url), url));
+  errorPage = null;
+  const got = await page.evaluate(async url => (await (await fetch(url)).arrayBuffer()).byteLength, url);
+  check(resource + ' 忽略未过期的 HTTP 错误页并重新下载', got === expected);
+  const restored = await page.evaluate(async ({ url, type }) => {
+    const cache = await caches.open('pta-engine-v1');
+    const stale = url + '-old';
+    await cache.put(stale, new Response('<html>cached error</html>', { headers: { 'Content-Type': type } }));
+    return (await (await fetch(stale)).arrayBuffer()).byteLength;
+  }, { url, type: MIME[path.extname(resource)] });
+  await page.waitForFunction(async (url, size) => {
+    const saved = await caches.match(url);
+    return Number(saved?.headers.get('content-length')) === size;
+  }, { timeout: 10000 }, url + '-old', expected);
+  check(resource + ' 旧缓存中的伪装错误页可恢复', restored === expected);
 }
-async function typeCode(page, code) {
+
+async function exercise(page, p, code, asset, expectedCuts, verdict) {
+  console.log('\n[' + p.line + '] #' + p.id + ' ' + p.title);
+  await page.evaluate(id => { location.hash = '#/p/' + id; }, p.id);
+  await page.waitForFunction(id => CUR?.id === id && document.querySelector('#btnSubmit:enabled')
+    && document.querySelector('.cm-content'), {}, p.id);
   await page.click('.cm-content');
-  await page.keyboard.type(code);
-  await sleep(150);
-  const v = await page.evaluate(() => codeValue());
-  if (!v.includes(code.split('\n')[0])) throw new Error('代码没写进编辑器：' + JSON.stringify(v.slice(0, 40)));
+  await page.keyboard.sendCharacter(code);
+  await page.waitForFunction(source => codeValue() === source, {}, code);
+
+  const before = await snapshot(page);
+  const resource = (p.line === 'python' ? 'pyodide/' : 'clang/bin/') + asset;
+  const size = fs.statSync(path.join(DOCS, resource)).size;
+  const stats = { cuts: 0, full: 0 };
+  downloads.set(asset, stats);
+  cutting = asset;
+  await page.click('#btnSubmit');
+  // 断流应立刻可重试，不能等到 90 秒的引擎总超时才结束。
+  await page.waitForFunction(pid => Object.values(Learning.data().jobs || {})
+    .some(j => j.pid === pid && ['failed','done'].includes(j.status)), { timeout: 30000 }, p.id);
+  cutting = null;
+  const failed = await page.evaluate(pid => ({
+    job: Object.values(Learning.data().jobs).find(j => j.pid === pid),
+    hint: document.getElementById('resultBox').innerText
+  }), p.id);
+  check('真实资源中途断流且未完整下载', stats.cuts === expectedCuts && stats.full === 0, JSON.stringify(stats));
+  check('断流未留下缓存残片', !await page.evaluate(async url => !!await caches.match(url), resource));
+  check('评测任务进入可重试状态', failed.job.status === 'failed' && /重试/.test(failed.hint)
+    && failed.job.error?.includes(asset), failed.job.error);
+  check('环境错误未写入成绩、提交或复习进度', JSON.stringify(await snapshot(page)) === JSON.stringify(before));
+
+  await page.evaluate(() => { location.hash = '#/learn/tasks'; });
+  const retry = 'button[onclick*="' + failed.job.id + '"]';
+  await page.waitForSelector(retry);
+  if (p.line === 'python') {
+    errorPage = asset;
+    await page.click(retry);
+    await page.waitForFunction(id => Learning.data().jobs[id]?.status === 'failed', {}, failed.job.id);
+    errorPage = null;
+    check('重试遇到 200 错误页仍可再次重试，未产生答题记录',
+      JSON.stringify(await snapshot(page)) === JSON.stringify(before) &&
+      !await page.evaluate(async url => !!await caches.match(url), resource));
+    await page.waitForSelector(retry);
+  }
+  await page.click(retry);
+  await page.waitForFunction(id => ['done','failed'].includes(Learning.data().jobs[id]?.status),
+    { timeout: 120000 }, failed.job.id);
+  const jobs = await page.evaluate(pid => Object.values(Learning.data().jobs).filter(j => j.pid === pid), p.id);
+  const after = await snapshot(page);
+  const submitted = after.submissions[0];
+  const progress = after.progress[p.id];
+  check('放行后重新下载并完成原任务', stats.full === 1 && jobs.length === 1
+    && jobs[0].id === failed.job.id && jobs[0].status === 'done', jobs[0]?.error || JSON.stringify(stats));
+  check('真实判题结果 ' + verdict, jobs[0]?.verdict === verdict && submitted?.problem_id === p.id
+    && submitted.verdict === verdict && submitted.total === p.cases.length
+    && submitted.passed === (verdict === 'AC' ? p.cases.length : 0)
+    && submitted.score === (verdict === 'AC' ? p.total_score : 0), JSON.stringify(submitted));
+  check('只计一次提交，保留旧成绩和记录', progress?.attempts === (before.progress[p.id]?.attempts || 0) + 1
+    && progress.best_score === p.total_score && after.review[p.id]?.res === verdict
+    && (!before.progress[p.id]?.solved_at || progress.solved_at === before.progress[p.id].solved_at)
+    && JSON.stringify(after.submissions.slice(1)) === JSON.stringify(before.submissions));
+  await page.waitForFunction(async url => !!await caches.match(url), { timeout: 10000 }, resource);
+  const bytes = await page.evaluate(async url => (await (await fetch(url)).arrayBuffer()).byteLength, resource);
+  check('子路径引擎缓存完整复用，未重复下载', bytes === size && stats.full === 1, bytes + '/' + size);
 }
 
 async function run() {
   console.log('== 浏览器判题引擎 · 下载失败重试回归 ==');
   const BANK = JSON.parse(fs.readFileSync(path.join(DOCS, 'problems.json'), 'utf8'));
-  const py = BANK.items.find(x => x.line === 'python');
-  const ds = BANK.items.find(x => x.subject === 'ds');
+  const py = BANK.items.find(x => x.line === 'python' && x.title === 'A+B 问题');
+  const ds = BANK.items.find(x => x.line === 'cpp' && x.title === '顺序表的建立及遍历');
   console.log('夹具：Python #' + py.id + ' / 数据结构 #' + ds.id + '\n');
 
   const srv = await serveDir(DOCS);
-  const BASE = 'http://127.0.0.1:' + srv.address().port + '/';
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new',
-    args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const BASE = 'http://127.0.0.1:' + srv.address().port + scope;
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
+    args: ['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost', '--disable-dev-shm-usage'] });
   const page = await browser.newPage();
   await page.setViewport({ width: 1400, height: 900 });
 
@@ -130,67 +199,32 @@ async function run() {
       return a && a.innerHTML && !a.innerHTML.includes('正在加载');
     }, { timeout: 30000 });
 
-    /* ---------- [0] 环境预检 ----------
-       有的 Windows 环境里浏览器会拒收 .zip：服务端明明发出 200 + 完整字节，
-       页面只拿到 204 / 0 字节（实测是安全软件/浏览器策略在拦 .zip）。
-       Pyodide 的标准库就是 python_stdlib.zip，被拦后 Python 起不来 —— 这是环境问题，
-       不是产品缺陷，所以这里明说并跳过 Python 两项，C/C++ 项照跑。 */
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.evaluate(p => {
+      document.getElementById('judgeNoticeDismiss')?.click();
+      // 在隔离的临时浏览器中模拟已有的满分成绩。
+      setLocalProgress(p.id, p.total_score, p.total_score);
+      saveLocalSubmission(p, { verdict:'AC', score:p.total_score, passed:p.cases.length,
+        total:p.cases.length }, 'old answer', 'cpp');
+    }, ds);
+
+    await errorPageRecovery(page, 'clang/bin/memfs.wasm.gz');
+    // 个别浏览器会阻止 zip 下载，明确标注跳过 Python 的原因，仍执行 C++。
     const zipWant = fs.statSync(path.join(DOCS, 'pyodide', 'python_stdlib.zip')).size;
     const zipGot = await page.evaluate(async () => {
-      const r = await fetch('pyodide/python_stdlib.zip');
-      return { status: r.status, bytes: (await r.arrayBuffer()).byteLength };
+      try {
+        const r = await fetch('pyodide/python_stdlib.zip');
+        return { status: r.status, bytes: (await r.arrayBuffer()).byteLength };
+      } catch (error) { return { error: String(error) }; }
     });
-    const zipOk = zipGot.bytes === zipWant;
-    if (!zipOk)
-      console.log('[0] ⚠️  环境阻断：浏览器收不下 .zip —— 服务端发出 ' + zipWant +
-        ' 字节，页面只拿到 ' + zipGot.bytes + ' 字节（HTTP ' + zipGot.status + '）。\n' +
-        '    多半是本机安全软件 / 浏览器策略拦了 .zip 下载。Python 两项跳过，C/C++ 项照跑。\n');
-    else
-      console.log('[0] 环境预检通过：python_stdlib.zip 完整到达浏览器（' + zipGot.bytes + ' 字节）\n');
-
-    /* ---------- [1] Python：掐断 pyodide.asm.wasm（约 9.6 MB） ---------- */
-    let r = '';
-    if (zipOk) {
-      console.log('[1] Python 引擎下载被掐断一次');
-      await openProblem(page, BASE, py.id);
-      await typeCode(page, 'a, b = map(int, input().split())\nprint(a + b)');
-      await page.click('#btnSubmit');
-      r = await waitResult(page, 150000);
-      check('第一次提交判 IE（引擎没下载完，判不出结果才是对的）',
-        /评测机内部错误|浏览器判题失败|IE/.test(r), r.replace(/\n+/g, ' / ').slice(0, 70));
-      check('提示告诉用户「再点一次就会重新下载」（人话指引）', /再点一次|重新下载/.test(r));
-
-      console.log('\n[2] 放行下载后再提交一次');
-      await page.click('#btnSubmit');
-      r = await waitResult(page, 240000);
-      check('重试真的恢复了：引擎重新下载并判出结果（不再是 IE）',
-        !/浏览器判题失败|评测机内部错误/.test(r), r.replace(/\n+/g, ' / ').slice(0, 70));
-      check('A+B 判满分', /满分/.test(r) || /5 \/ 5/.test(r), r.split('\n')[0]);
-    } else {
-      skip('Python 引擎重试（第一次提交判 IE + 人话指引）', '环境拦 .zip');
-      skip('Python 引擎重试（重试恢复并判满分）', '环境拦 .zip');
-    }
-
-    /* ---------- [3] C/C++：掐断 clang.wasm.gz（15.7 MB） ---------- */
-    console.log('\n[3] C/C++ 编译器下载被掐断一次');
-    await openProblem(page, BASE, ds.id);
-    await typeCode(page, 'int main(void){return 0;}');   // 错答案没关系，要的是「真的编译运行了」
-    await page.click('#btnSubmit');
-    r = await waitResult(page, 180000);
-    check('第一次提交判 IE', /评测机内部错误|浏览器判题失败|IE/.test(r), r.replace(/\n+/g, ' / ').slice(0, 70));
-    check('提示是人话指引', /再点一次|重新下载/.test(r));
-
-    console.log('\n[4] 放行下载后再提交一次');
-    await page.click('#btnSubmit');
-    r = await waitResult(page, 300000);
-    check('重试恢复了：clang 重新下载、真的编译运行（结果应是 WA 而不是 IE）',
-      !/评测机内部错误|浏览器判题失败/.test(r), r.replace(/\n+/g, ' / ').slice(0, 70));
-    check('错答案被判 WA（证明编译、运行、比对全链路都通了）', /WA|未通过|0 \/ 5/.test(r),
-      r.split('\n')[0]);
-
-    /* ---------- [5] 记录进 localStorage ---------- */
-    const ls = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pta.')));
-    check('浏览器判题的成绩进了本地进度', ls.length > 0, ls.slice(0, 4).join(','));
+    if (zipGot.status === 200 && zipGot.bytes === zipWant) {
+      console.log('[0] Python 标准库完整到达浏览器（' + zipGot.bytes + ' 字节）');
+      await errorPageRecovery(page, 'pyodide/python_stdlib.zip');
+      await errorPageRecovery(page, 'pyodide/pyodide.asm.wasm');
+      await exercise(page, py, 'print(sum(map(int,input().split())))', 'pyodide.asm.wasm', 1, 'AC');
+    } else skip('Python 引擎断流恢复', '标准库未完整下载 ' + JSON.stringify(zipGot));
+    // Clang 首次请求和两轮自动重试均断开，手动重试应正常编译并判错。
+    await exercise(page, ds, 'int main(void){return 0;}', 'clang.wasm.gz', 3, 'WA');
   } finally {
     await browser.close(); srv.close();
   }
@@ -199,7 +233,8 @@ async function run() {
   console.log('通过 ' + PASS + ' 项，失败 ' + FAIL.length + ' 项' +
     (SKIP.length ? '，跳过 ' + SKIP.length + ' 项（环境）' : '') +
     (!FAIL.length && !SKIP.length ? '，全部通过 ✅' : ''));
-  if (SKIP.length) { console.log('跳过项（本机环境所限，非产品缺陷）：'); SKIP.forEach(f => console.log('  - ' + f)); }
+  if (SKIP.length) { console.log('跳过项：'); SKIP.forEach(f => console.log('  - ' + f)); }
+  if (SKIP.length) process.exitCode = 1;
   if (FAIL.length) { console.log('失败项：'); FAIL.forEach(f => console.log('  - ' + f)); process.exit(1); }
 }
 

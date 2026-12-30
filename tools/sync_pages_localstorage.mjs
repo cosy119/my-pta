@@ -73,13 +73,15 @@ async function run() {
     { timeout: 120000 }).catch(() => {});
   await new Promise(r => setTimeout(r, 2500));
 
-  const res = await p.evaluate((src, skipArr, dry) => {
+  const res = await p.evaluate(async (src, skipArr, dry) => {
+    if (OFFLINE || !PROBLEMS.length) throw Error('本机题库未加载，已停止同步');
+    src = await ProgressMap.fromPagesStorage(src);
     const skip = new Set(skipArr);
     const before = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i); before[k] = localStorage.getItem(k);
     }
-    const stat = { added: 0, merged: 0, kept: 0, skipped: 0, token: before['pta.userToken'] || '' };
+    const stat = { added: 0, merged: 0, kept: 0, skipped: 0 };
     const write = (k, v) => { if (!dry) localStorage.setItem(k, v); };
 
     for (const [k, v] of Object.entries(src)) {
@@ -101,11 +103,17 @@ async function run() {
         }
         write(k, JSON.stringify(a)); stat.merged++; continue;
       }
+      if (k === 'pta.submissions.local.v1') {
+        const merged = new Map([...JSON.parse(v), ...JSON.parse(cur)].map(x =>
+          [JSON.stringify([x.problem_id, x.created_at, x.verdict, x.code]), x]));
+        write(k, JSON.stringify([...merged.values()].sort((x,y) => new Date(y.created_at)-new Date(x.created_at))));
+        stat.merged++; continue;
+      }
       if (k === 'pta.learning.v1') {
         const a = JSON.parse(cur || '{}'), c = JSON.parse(v || '{}');
         const out = { ...a };
         for (const [sub, val] of Object.entries(c)) {
-          if (sub === 'snippets') out.snippets = { ...(a.snippets || {}), ...(val || {}) };
+          if (sub === 'snippets') out.snippets = { ...(val || {}), ...(a.snippets || {}) };
           else if (sub === 'review') {
             const r = { ...(a.review || {}) };
             for (const [pid, x] of Object.entries(val || {})) {
@@ -114,7 +122,11 @@ async function run() {
             }
             out.review = r;
           }
-          else if (sub === 'notes') out.notes = { ...(a.notes || {}), ...(val || {}) };
+          else if (['notes','tags','testCases'].includes(sub)) out[sub] = { ...(val || {}), ...(a[sub] || {}) };
+          else if (sub === 'history') {
+            const rounds = new Map([...(val || []), ...(a.history || [])].map(x => [String(x.id || x.started), x]));
+            out.history = [...rounds.values()].sort((x,y) => y.started - x.started).slice(0,50);
+          }
           else if (sub === 'jobs') {
             const j = { ...(a.jobs || {}) };
             for (const [id, x] of Object.entries(val || {})) if (!j[id]) j[id] = x;
@@ -147,6 +159,6 @@ if (DRY) {
 
 run().then(() => {
   console.log(`新增 ${STAT.added} 个键，合并 ${STAT.merged} 个，本机已有保留 ${STAT.kept} 个，跳过 ${STAT.skipped} 个`);
-  console.log('本机 token 保持:', STAT.token || '(空，下次打开页面会设为 local-default-user)');
+  console.log('本机通行证保持不变');
   console.log(DRY ? '（dry-run，未写入）' : '完成。重新打开 Chrome 访问 http://127.0.0.1:8765 即可看到草稿与学习中心。');
 }).catch(e => { console.error('[x] 失败:', e.message); process.exit(1); });

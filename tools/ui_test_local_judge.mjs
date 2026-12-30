@@ -19,7 +19,7 @@
      · 在线时仍然走后端，不许被本地判题抢走
 
    用法（在仓库根目录下）：
-     NODE_MODULES_DIR=C:/Users/Lijh node tools/ui_test_local_judge.mjs
+     NODE_MODULES_DIR=<含 jsdom 的目录> node tools/ui_test_local_judge.mjs
 
    前置：docs/problems.json 必须是 `export_static.py --with-cases` 的产物。
    =================================================================== */
@@ -31,7 +31,7 @@ import { createRequire } from 'node:module';
 function loadDep(name) {
   const tries = [createRequire(import.meta.url)];
   if (process.env.NODE_MODULES_DIR) {
-    tries.push(createRequire(path.join(process.env.NODE_MODULES_DIR, 'noop.js')));
+    tries.push(createRequire(path.resolve(process.env.NODE_MODULES_DIR, 'noop.js')));
   }
   for (const req of tries) {
     try { return req(name); } catch (e) { /* 试下一个 */ }
@@ -45,7 +45,7 @@ const { JSDOM, VirtualConsole } = loadDep('jsdom');
 
 const CWD = process.cwd();
 const HTML = fs.readFileSync(path.join(CWD, 'web', 'index.html'), 'utf8');
-const BANK_PATH = path.join(CWD, 'docs', 'problems.json');
+const BANK_PATH = path.resolve(process.env.PTA_SITE_DIR || 'docs', 'problems.json');
 const BANK = JSON.parse(fs.readFileSync(BANK_PATH, 'utf8'));
 
 if (!BANK.items || !BANK.items.length || !BANK.items[0].cases) {
@@ -118,6 +118,14 @@ const JSDOM_NOISE = [
 ];
 const realErrors = list => list.filter(e => !JSDOM_NOISE.some(n => String(e).includes(n)));
 
+async function waitUntil(ready, label) {
+  const end = Date.now() + 10000;
+  while (!ready()) {
+    if (Date.now() > end) throw new Error('超时未完成：' + label);
+    await sleep(30);
+  }
+}
+
 async function newDom(mode, bank, port) {
   const errors = [];
   const vc = new VirtualConsole();
@@ -152,20 +160,19 @@ async function newDom(mode, bank, port) {
       win.addEventListener('error', e => errors.push('uncaught: ' + (e.message || e.error)));
     },
   });
-  /* 等外链脚本就位 + boot 跑完（#app 不再是「正在加载」） */
-  for (let i = 0; i < 80 && !dom.window.TextJudge; i++) await sleep(50);
-  for (let i = 0; i < 80; i++) {
-    await sleep(50);
+  await waitUntil(() => {
     const app = dom.window.document.getElementById('app');
-    if (app && !app.innerHTML.includes('正在加载')) break;
-  }
+    return dom.window.TextJudge && app?.firstElementChild && !app.querySelector('.loading');
+  }, '加载判题脚本和题库');
+  dom.window.document.getElementById('judgeNoticeDismiss')?.click();
   return { dom, errors };
 }
 
 async function goto(dom, hash) {
   dom.window.location.hash = hash;
-  dom.window.dispatchEvent(new dom.window.Event('hashchange'));
-  await sleep(140);
+  const id = hash.split('/').pop();
+  await waitUntil(() => dom.window.document.querySelector('.pill.p-pri')?.dataset.pid === id
+    && dom.window.document.getElementById('btnRow'), '打开题目 ' + id);
 }
 
 const txt = (doc, id) => { const e = doc.getElementById(id); return e ? e.textContent : ''; };
@@ -232,8 +239,7 @@ async function run() {
     /* --- 先交一个错的 --- */
     box.value = '这肯定不是正确答案_ZZZ';
     box.dispatchEvent(new dom.window.Event('input'));
-    dom.window.doSubmitLocal();
-    await sleep(80);
+    await dom.window.doSubmitLocal();
     check('错答案判 WA', txt(doc, 'resultBox').includes('答案错误'), txt(doc, 'resultBox').slice(0, 60));
     check('错答案得 0 分', txt(doc, 'resultBox').includes('0 / ' + fill.total_score),
       txt(doc, 'resultBox').slice(0, 80));
@@ -244,8 +250,7 @@ async function run() {
     const good = goodAnswer(dom.window, fill);
     box.value = good;
     box.dispatchEvent(new dom.window.Event('input'));
-    dom.window.doSubmitLocal();
-    await sleep(80);
+    await dom.window.doSubmitLocal();
     check('正确答案判 AC', txt(doc, 'resultBox').includes('答案正确'), txt(doc, 'resultBox').slice(0, 60));
     check('AC 拿满分', txt(doc, 'resultBox').includes(fill.total_score + ' / ' + fill.total_score),
       txt(doc, 'resultBox').slice(0, 80));
@@ -265,8 +270,7 @@ async function run() {
     /* --- ★ 关键回归：答对之后再答错，最高分不能被冲掉 --- */
     box.value = '又是错的_QQQ';
     box.dispatchEvent(new dom.window.Event('input'));
-    dom.window.doSubmitLocal();
-    await sleep(120);
+    await dom.window.doSubmitLocal();
     const lp2 = readProg(dom.window);
     check('★ 答对后再答错，最高分没有被冲掉',
       (lp2[fill.id] || {}).best_score === fill.total_score, JSON.stringify(lp2[fill.id]));
@@ -300,13 +304,11 @@ async function run() {
     check('离线单选题也是「提交并判题」', txt(doc, 'btnRow').includes('提交并判题'));
 
     pick(doc.querySelectorAll('.choice')[(idx + 1) % mc.choices.length]);   /* 先点错的 */
-    dom.window.doSubmitLocal();
-    await sleep(80);
+    await dom.window.doSubmitLocal();
     check('单选题点错选项判 WA', txt(doc, 'resultBox').includes('答案错误'), txt(doc, 'resultBox').slice(0, 60));
 
     pick(doc.querySelectorAll('.choice')[idx]);
-    dom.window.doSubmitLocal();
-    await sleep(80);
+    await dom.window.doSubmitLocal();
     check('单选题点对选项判 AC', txt(doc, 'resultBox').includes('答案正确'), txt(doc, 'resultBox').slice(0, 60));
     check('单选题 AC 拿满分', txt(doc, 'resultBox').includes(mc.total_score + ' / ' + mc.total_score));
 
@@ -318,8 +320,7 @@ async function run() {
     check('判断题里能找到对应选项', !!target);
     if (target) {
       pick(target);
-      dom.window.doSubmitLocal();
-      await sleep(80);
+      await dom.window.doSubmitLocal();
       check('判断题选对判 AC', txt(doc, 'resultBox').includes('答案正确'), txt(doc, 'resultBox').slice(0, 60));
     }
   }
@@ -331,7 +332,8 @@ async function run() {
     const b = dom.window.progressBundle();
     check('导出的包有 kind / version', b.kind === 'my-pta-progress' && b.version === 1);
     check('导出的包里有本地进度', Object.keys(b.local).length >= 1, Object.keys(b.local).length + ' 道题');
-    check('导出的包里有合法通行证', /^[0-9a-f]{16,64}$/.test(b.token));
+    check('全新本机环境导出的通行证与默认账号一致',
+      dom.window.location.hostname === '127.0.0.1' && b.token === 'local-default-user');
 
     let threw = null;
     try { dom.window.exportProgress(); } catch (e) { threw = String(e && e.message || e); }
@@ -354,11 +356,11 @@ async function run() {
     check('清空后本地进度为空', Object.keys(dom.window.localProgress()).length === 0);
     const f1 = new dom.window.File([JSON.stringify(b)], 'p.json', { type: 'application/json' });
     dom.window.importProgress({ target: { files: [f1], value: '' } });
-    await sleep(250);
+    await waitUntil(() => doc.getElementById('importTitle'), '导入预览');
     check('导入前先弹「导入前预览」', !!doc.getElementById('importTitle'),
       txt(doc, 'modalHost').slice(0, 40));
     clickApply();
-    await sleep(300);
+    await waitUntil(() => !doc.getElementById('importTitle'), '确认合并');
     check('导入后进度恢复（含满分）',
       (dom.window.localProgress()[fill.id] || {}).best_score === fill.total_score,
       JSON.stringify(dom.window.localProgress()[fill.id]));
@@ -368,9 +370,9 @@ async function run() {
     low.local[fill.id].best_score = 0;
     const f2 = new dom.window.File([JSON.stringify(low)], 'p2.json', { type: 'application/json' });
     dom.window.importProgress({ target: { files: [f2], value: '' } });
-    await sleep(250);
+    await waitUntil(() => doc.getElementById('importTitle'), '导入预览');
     clickApply();
-    await sleep(300);
+    await waitUntil(() => !doc.getElementById('importTitle'), '确认合并');
     check('★ 导入低分备份不会冲掉已有的高分',
       dom.window.localProgress()[fill.id].best_score === fill.total_score,
       JSON.stringify(dom.window.localProgress()[fill.id]));
@@ -378,7 +380,7 @@ async function run() {
     /* 垃圾文件 → 预览阶段就拒掉，连「确认合并」都不给 */
     const f3 = new dom.window.File(['{"hello":1}'], 'x.json', { type: 'application/json' });
     dom.window.importProgress({ target: { files: [f3], value: '' } });
-    await sleep(250);
+    await waitUntil(() => txt(doc, 'toast').includes('不是有效的进度备份'), '拒绝无效备份');
     check('导入不相干的 JSON 被拒绝，进度不变',
       dom.window.localProgress()[fill.id].best_score === fill.total_score);
     check('拒绝时给了提示', txt(doc, 'toast').includes('不是有效的进度备份'), txt(doc, 'toast').slice(0, 40));

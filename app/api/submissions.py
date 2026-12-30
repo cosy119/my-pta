@@ -31,6 +31,7 @@ class SubmitIn(BaseModel):
     code: str
     lang: str = "python"
     interpreter: str = "py313"
+    exam_run_id: int | None = None
 
 
 class RunIn(BaseModel):
@@ -50,7 +51,7 @@ def create_submission(body: SubmitIn, user: dict = Depends(current_user)):
     if not body.code or not body.code.strip():
         raise HTTPException(status_code=400, detail="代码是空的")
 
-    sid = db.insert("submissions", {
+    values = {
         "user_id": int(user.get("id") or 0),
         "problem_id": body.problem_id,
         "lang": body.lang or p["line"] or "python",
@@ -58,7 +59,22 @@ def create_submission(body: SubmitIn, user: dict = Depends(current_user)):
         "code": body.code,
         "verdict": "pending",
         "created_at": db.now_iso(),
-    })
+    }
+    if body.exam_run_id is None:
+        sid = db.insert("submissions", values)
+    else:
+        # 先在同一事务内取得写锁，再核对卷主、题目和交卷状态。失败时不留孤立提交。
+        with db.bulk() as conn:
+            sid = db.insert("submissions", values, conn=conn)
+            linked = conn.execute("""
+                INSERT INTO exam_submissions (submission_id, run_id)
+                SELECT ?, r.id FROM exam_runs r
+                WHERE r.id=? AND r.user_id=? AND r.closed_at=''
+                  AND EXISTS (SELECT 1 FROM exam_items i
+                              WHERE i.run_id=r.id AND i.problem_id=?)
+            """, (sid, body.exam_run_id, values["user_id"], body.problem_id))
+            if not linked.rowcount:
+                raise HTTPException(status_code=409, detail="试卷已关闭或不包含此题，请刷新试卷")
     get_worker().submit(sid)
     return {"id": sid, "verdict": "pending"}
 

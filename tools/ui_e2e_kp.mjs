@@ -21,6 +21,7 @@
    默认用系统 Chrome/Edge，不下载浏览器；用独立 user-data-dir，不碰你日常 profile。
    =================================================================== */
 import fs from 'node:fs';
+import { executablePath as CHROME } from './ui_browser.mjs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,17 +43,8 @@ function loadDep(name, extra) {
 const puppeteer = loadDep('puppeteer-core',
   [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
 
-const CHROME_PATHS = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
-const CHROME = CHROME_PATHS.find(p => fs.existsSync(p));
-if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
-
 const ROOT = process.cwd();
-const PY = process.env.PTA_PY || 'D:/Pythontools/Python/python.exe';
+const PY = process.env.PTA_PY || (process.platform === 'win32' ? 'python' : 'python3');
 const LIVE_PORT = 8811;
 const LIVE_WEB_PORT = 8812;   // docs/ + /api 反代
 const STATIC_PORT = 8813;     // docs/ 纯静态（无后端）
@@ -148,13 +140,29 @@ print("seeded", row[0], pid)
   return String(p.stdout || '').trim();
 }
 
-/* 取当前页面的题号顺序（表格里每行的 /#/p/<id>） */
+/* 在线库和发布版的题号可能不同。各自核对题序，跨版本核对完整题名集合。 */
+function tableTitles(page) {
+  return page.evaluate(() => Array.from(document.querySelectorAll('table.ptable tbody .c-tt a'),
+    a => a.textContent).sort());
+}
+
 function tablePids(page) {
   return page.evaluate(() => Array.from(document.querySelectorAll('table.ptable tbody tr'))
     .map(tr => {
       const a = tr.querySelector('a[href^="#/p/"]');
       return a ? parseInt(a.getAttribute('href').split('/').pop(), 10) : 0;
     }).filter(Boolean));
+}
+
+async function checkCoverage(page, mode) {
+  const state = await page.evaluate(() => ({
+    caption: document.querySelector('.kpSub')?.textContent || '',
+    footer: !!document.querySelector('.kpFoot'),
+    total: PROBLEMS.length,
+  }));
+  ok(mode + '全部题目已归入考点且隐藏未归类提示',
+    state.total === 1986 && state.caption.includes('覆盖 ' + state.total + ' / ' + state.total + ' 道题')
+    && !state.footer, state.caption);
 }
 
 /* ---------- 一、在线（真后端 + 测试库） ---------- */
@@ -179,6 +187,7 @@ async function runOnline(browser) {
 
   const allN = await page.evaluate(() => document.querySelectorAll('.kpGrid .kpCard').length);
   ok('全部考点卡片 76 张', allN === 76, 'got=' + allN);
+  await checkCoverage(page, '在线');
   ok('tab「全部」上的数字与卡片数一致', await page.evaluate(n => {
     const t = document.querySelector('.kpTab.on') || document.querySelector('.kpTab');
     return !!t && new RegExp('\\b' + n + '\\b').test(t.textContent);
@@ -232,6 +241,7 @@ async function runOnline(browser) {
   ok('考点详情页标题与卡片同名', await page.evaluate(n =>
     (document.querySelector('.setTitle') || {}).textContent === n, card.name));
   const rows = await tablePids(page);
+  const titles = await tableTitles(page);
   ok('详情页题数 = 卡片上的题数', rows.length === card.total, rows.length + ' vs ' + card.total);
   ok('详情页有四格统计（已解决/已尝试/未开始/得分）',
     await page.evaluate(() => document.querySelectorAll('.setStats > div').length) === 4);
@@ -255,7 +265,7 @@ async function runOnline(browser) {
      只要前端没重新取数，数字就还是「—」。 */
   const firstPid = rows[0];
   const tok = await page.evaluate(() => localStorage.getItem('pta.userToken') || '');
-  seedSolved(path.join(ROOT, 'data', '_bank_test.db'), tok, firstPid);
+  seedSolved(dbPath, tok, firstPid);
   await page.goto(base + '/#/kp', { waitUntil: 'domcontentloaded' });
   await waitApp(page, '.kpGrid .kpCard');
   const afterCell = await page.evaluate(name => {
@@ -270,7 +280,7 @@ async function runOnline(browser) {
 
   ok('全程没有 JS 报错', errs.length === 0, errs.slice(0, 3).join(' | '));
   await page.close();
-  return { kpId, name: card.name, firstPid };
+  return { kpId, name: card.name, firstPid, titles };
 }
 
 /* ---------- 二、离线（发布产物 docs/，没有后端） ---------- */
@@ -292,16 +302,31 @@ async function runOffline(browser, ctx) {
     const t = document.getElementById('offlineTag');
     return !!t && t.style.display !== 'none';
   }));
-  ok('离线页脚说明多少题没归到考点', await page.evaluate(() => {
-    const f = document.querySelector('.kpFoot');
-    return !!f && /\d+\s*道题/.test(f.textContent);
-  }), await page.evaluate(() => ((document.querySelector('.kpFoot') || {}).textContent || '').slice(0, 40)));
+  await checkCoverage(page, '离线');
+  ok('离线旧题库仍正确显示未归类题数', await page.evaluate(async () => {
+    // 只替换本页内存里的覆盖率，模拟旧版离线包。
+    const saved = KP_DATA.coverage;
+    try {
+      KP_DATA.coverage = { total: saved.total, unmapped: 106 };
+      await viewKp();
+      return /106\s*道题/.test(document.querySelector('.kpFoot')?.textContent || '')
+        && document.querySelector('.kpSub').textContent.includes('1880 / 1986');
+    } finally {
+      KP_DATA.coverage = saved;
+      await viewKp();
+    }
+  }));
 
   await page.goto(base + '/#/kp/' + ctx.kpId, { waitUntil: 'domcontentloaded' });
   await waitApp(page, 'table.ptable tbody tr');
   const rows = await tablePids(page);
   ok('离线进考点也有题表', rows.length > 0, rows.length + ' 题');
-  ok('离线题表顺序与在线一致（同一份 bank/kp.json）',
+  const expected = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/bank/kp.json'), 'utf8')).map[ctx.kpId];
+  ok('离线题序与发布的全部题号一致', JSON.stringify(rows) === JSON.stringify(expected));
+  const titles = await tableTitles(page);
+  ok('离线与在线同一考点的全部题目一致',
+    titles.length === rows.length && JSON.stringify(titles) === JSON.stringify(ctx.titles));
+  ok('当前考点离线首题题号与在线一致',
     rows[0] === ctx.firstPid, 'offline=' + rows[0] + ' online=' + ctx.firstPid);
 
   ok('离线全程没有 JS 抛错', errs.length === 0, errs.slice(0, 2).join(' | '));
@@ -314,35 +339,14 @@ console.log('考点层 —— 真 Chrome 端到端');
 console.log('='.repeat(72));
 console.log('Chrome:', CHROME);
 
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-kp-'));
-
-const dbPath = path.join(ROOT, 'data', '_bank_test.db');
-
-/* 本机前端现在固定用后端默认账号 `local-default-user`（见 docs/index.html
-   的 ensureToken），所以「新用户」不再是「换个随机 token」，而是「这个账号没记录」。
-   测试库是跨套件复用的脏库，先把自己的历史清掉，否则「卡片进度显示 — 」这条
-   会拿上一轮 seed 出来的进度当新用户。 */
-function resetTestProgress(db) {
-  if (!fs.existsSync(db)) return;
-  const code = `
-import sqlite3, sys
-c = sqlite3.connect(sys.argv[1])
-for t in ('mastery', 'submissions', 'exam_runs'):
-    try:
-        c.execute('DELETE FROM ' + t)
-    except sqlite3.OperationalError:
-        pass
-c.commit()
-print('test progress cleared')
-`;
-  const p = spawnSync(PY, ['-', db], { input: code, encoding: 'utf-8' });
-  if (p.status !== 0) console.warn('[warn] 清测试库进度失败：' + (p.stderr || p.stdout || '').slice(0, 300));
-}
-resetTestProgress(dbPath);
+// 每轮用独立的浏览器、数据库和判题目录，保留其他测试及日常使用的记录。
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-kp-'));
+const userDataDir = path.join(tmp, 'profile');
+const dbPath = path.join(tmp, '_bank_test.db');
 const procs = [];
 const be = spawn(PY, ['-m', 'uvicorn', 'app.main:app',
   '--host', '127.0.0.1', '--port', String(LIVE_PORT), '--log-level', 'warning'], {
-  cwd: ROOT, env: Object.assign({}, process.env, { PTA_DB: dbPath }),
+  cwd: ROOT, env: { ...process.env, PTA_DB: dbPath, PTA_TMP_JUDGE: path.join(tmp, 'judge') },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
 procs.push(be);
@@ -352,6 +356,9 @@ let srv1 = null, srv2 = null, browser = null;
 try {
   const health = await waitJson(`http://127.0.0.1:${LIVE_PORT}/api/health`);
   if (!health) throw new Error('后端没起来（uvicorn 启动失败？）');
+  if (!health.db || path.resolve(health.db) !== path.resolve(dbPath)) {
+    throw new Error('测试端口 ' + LIVE_PORT + ' 未连接本轮临时库，已停止测试');
+  }
   console.log('后端就绪：' + health.db);
 
   srv1 = await serveStatic(path.join(ROOT, 'docs'), LIVE_WEB_PORT, LIVE_PORT);
@@ -368,7 +375,7 @@ try {
   });
 
   const ctx = await runOnline(browser);
-  await runOffline(browser, { kpId: ctx.kpId, firstPid: ctx.firstPid });
+  await runOffline(browser, ctx);
 } catch (e) {
   failed++;
   fails.push('异常：' + String(e && e.message || e));
@@ -378,7 +385,7 @@ try {
   if (srv1) { try { srv1.close(); } catch (e) {} }
   if (srv2) { try { srv2.close(); } catch (e) {} }
   for (const p of procs) { try { p.kill(); } catch (e) {} }
-  try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (e) {}
+  try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {}
 }
 
 console.log('\n' + '='.repeat(72));

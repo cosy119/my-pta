@@ -20,33 +20,8 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { siteDir as DOCS, launchBrowser, newTestPage, blockEditorBundle, waitForEditorFallback } from './ui_browser.mjs';
 
-function loadDep(name, extra) {
-  const tries = [createRequire(import.meta.url)];
-  const dirs = [process.env.NODE_MODULES_DIR, ...(extra || [])].filter(Boolean);
-  for (const d of dirs) tries.push(createRequire(path.join(d, 'noop.js')));
-  for (const req of tries) {
-    try { return req(name); } catch (e) { /* 试下一个 */ }
-  }
-  console.error('找不到 ' + name + '。\n'
-    + '  装：npm install ' + name + '\n'
-    + '  然后：NODE_MODULES_DIR=<含它的目录> node tools/ui_e2e_editor.mjs');
-  process.exit(3);
-}
-const puppeteer = loadDep('puppeteer-core', [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
-
-const CHROME_PATHS = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
-const CHROME = CHROME_PATHS.find(p => fs.existsSync(p));
-if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
-
-const CWD = process.cwd();
-const DOCS = path.join(CWD, 'docs');
 const BANK = JSON.parse(fs.readFileSync(path.join(DOCS, 'problems.json'), 'utf8'));
 
 let PASS = 0;
@@ -158,7 +133,7 @@ const tokenClass = (page, word) => page.evaluate(w => {
 /* ---------------- 夹具 ---------------- */
 
 const py = BANK.items.filter(x => x.line === 'python');
-const ds = BANK.items.filter(x => x.subject === 'ds');
+const ds = BANK.items.filter(x => x.subject === 'ds' && x.line === 'cpp');
 /* ★ 理论题要分两种挑：填空题才有 textarea，选择题是点圆标、**根本没有 #codeBox**。
    第一版只挑了「第一道理论题」，结果撞上选择题 → 断言 #codeBox 时元素不存在直接抛错。 */
 const theoryFill = BANK.items.find(x => x.line === 'text' && !x.is_choice && !(x.choices || []).length);
@@ -178,11 +153,8 @@ async function run() {
   const srv = await serveDir(DOCS);
   const BASE = 'http://127.0.0.1:' + srv.address().port + '/';
 
-  const browser = await puppeteer.launch({
-    executablePath: CHROME, headless: 'new',
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
-  const page = await browser.newPage();
+  const browser = await launchBrowser();
+  const page = await newTestPage(browser);
   page.__base = BASE;
   await page.setViewport({ width: 1400, height: 900 });
   const pageErrors = [];
@@ -472,19 +444,14 @@ async function run() {
 
     /* ---------- [9] 加载失败 → 回退，且不是「一次失败终身降级」 ---------- */
     console.log('\n[9] 编辑器加载失败 → 回退到原输入框');
-    const page2 = await browser.newPage();
+    const page2 = await newTestPage(browser);
     await page2.setViewport({ width: 1400, height: 900 });
-    let blockEditor = true;
-    await page2.setRequestInterception(true);
-    page2.on('request', req => {
-      if (blockEditor && /\/editor\/editor\.js/.test(req.url())) req.abort();
-      else req.continue();
-    });
+    const unblockEditor = await blockEditorBundle(page2);
     const errs2 = [];
     page2.on('pageerror', e => errs2.push(String(e && e.message || e)));
 
     await page2.goto(BASE + '#/p/' + PY1.id, { waitUntil: 'load' });
-    await sleep(1200);
+    await waitForEditorFallback(page2);
     check('拿不到编辑器脚本时：textarea 正常显示', await visible(page2));
     check('回退时把编辑器宿主藏起来了',
       await page2.$eval('#codeEditor', el => el.hidden === true));
@@ -507,7 +474,7 @@ async function run() {
         return false;
       }), JSON.stringify(await value(page2)));
 
-    blockEditor = false;
+    unblockEditor();
     await page2.evaluate(id => { location.hash = '#/p/' + id; }, PY2.id);
     let recovered = false;
     try {
@@ -518,6 +485,7 @@ async function run() {
       recovered = true;
     } catch (e) { /* 超时就是没恢复 */ }
     check('网络恢复后切一道题就能用上编辑器（失败不该被永久缓存）', recovered);
+    check('编辑器回退和重试没有未处理异常', errs2.length === 0, errs2.join(' | '));
     await page2.close();
 
     /* ---------- [10] 没报错 ---------- */

@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import _console                                                   # noqa: E402
-from app import db, scoring, seed                             # noqa: E402
+from app import db, kp, scoring, seed                         # noqa: E402
 from app.question_types import LABELS as QUESTION_TYPE_LABELS   # noqa: E402
 from app.section_order import SUBJECT_ORDER, ranks_from_db        # noqa: E402
 
@@ -249,26 +249,28 @@ def write_split(bank: dict, out_dir: Path) -> dict:
         part = {"subject": sub, "asset_version": ver, "items": items}
         (bank_dir / ("%s.json" % sub)).write_text(dump(part), encoding="utf-8")
 
-    # 考点层：离线页面（#/kp）要的映射。只有「考点名 + 题目 id」，约 40 KB。
-    # 放进 index.json 会让每次首屏都多背一份用不上的数据，只在点进考点页时才拉，
-    # 所以单独成文件。★ 库里还没有考点（老库、没跑过 rebuild）时写空表，
-    # 前端会走「暂无考点」分支，而不是拿一个 404 让它去猜。
-    kp_rows = list(db.query("SELECT id, subject, name, sort FROM kp ORDER BY subject, sort"))
+    # 老库可能尚未启动服务，考点表仍是旧版。按本次发布题目和线上规则计算，
+    # 不改源标签，不导出未发布的题号，也不依赖本地库与静态站的题号相同。
+    kp_rows = sorted(kp.topic_rows(), key=lambda r: (r[1], r[3]))
+    idx = kp.build_index()
+    final_tags = kp.final_tags_by_title()
     kp_map: dict[str, list[int]] = {}
-    for r in db.query("SELECT kp_id, problem_id FROM problem_kp ORDER BY kp_id, problem_id"):
-        kp_map.setdefault(r["kp_id"], []).append(int(r["problem_id"]))
-    # 覆盖率也带上：在线由 /api/kp 的 coverage 给出，离线原来没有这一项，
-    # 于是页脚那句「另有 N 道题没归到考点」只有连后端才看得到 —— 两边不一致。
-    kp_all = db.query_one("SELECT COUNT(*) AS c FROM problems")["c"]
-    kp_unmapped = db.query_one(
-        "SELECT COUNT(*) AS c FROM problems p "
-        "WHERE NOT EXISTS (SELECT 1 FROM problem_kp k WHERE k.problem_id = p.id)")["c"]
+    kp_unmapped = 0
+    for p in sorted(bank["items"], key=lambda p: p["id"]):
+        tags = p.get("tags") or []
+        if p["subject"] == "python" and p.get("source_section") == "期末速成复习":
+            tags = tags + final_tags.get(p["title"], [])
+        _, topics = kp.match_problem(p["subject"], p["title"], tags, idx)
+        if not topics:
+            kp_unmapped += 1
+        for key in topics:
+            kp_map.setdefault(key, []).append(int(p["id"]))
     (bank_dir / "kp.json").write_text(dump({
         "asset_version": ver,
-        "items": [{"id": r["id"], "subject": r["subject"], "name": r["name"], "sort": r["sort"]}
-                  for r in kp_rows],
-        "map": kp_map,
-        "coverage": {"total": int(kp_all), "unmapped": int(kp_unmapped)},
+        "items": [{"id": key, "subject": subject, "name": name, "sort": pos}
+                  for key, subject, name, pos in kp_rows],
+        "map": dict(sorted(kp_map.items())),
+        "coverage": {"total": len(bank["items"]), "unmapped": kp_unmapped},
     }), encoding="utf-8")
 
     return {"version": ver, "subjects": subjects,

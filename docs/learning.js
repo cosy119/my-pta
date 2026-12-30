@@ -51,9 +51,48 @@ const Learning = (() => {
  const save=()=>{pull();state.changed=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));baseline=clone(state);return true}catch{toast('学习记录保存失败，请先导出备份并检查存储空间','err');return false}};
  const E=esc, name=p=>p? p.title:'题目', subj=p=>p.subject||'python';
  const latest=id=>localSubmissions().find(x=>x.problem_id===id);
- const wrong=p=>{const r=state.review?.[p.id],l=latest(p.id);return r?r.wrong:l?l.verdict!=='AC':attemptsOf(p)>0&&!solvedOf(p)};
- const due=p=>{const r=state.review?.[p.id];if(!r)return wrong(p)||levelOf(p.id)===1;const k=String(r.due||'').slice(0,10);return !k||k<=todayKey();};
+ // 一次筛选或渲染共享同一份快照。仅在相应条件实际用到时读存储，
+ // 不能跨操作缓存，否则刚提交的答案或另一标签页的更新会被忽略。
+ function studyIndex(){
+  let history,progress,marks,today;
+  function latestFor(pid){
+   if(!history){
+    history=new Map();
+    for(const x of localSubmissions())if(!history.has(x.problem_id))history.set(x.problem_id,x);
+   }
+   return history.get(pid);
+  }
+  const local=p=>(progress??=localProgress())[p.id]||{};
+  const mark=p=>(marks??=masteryAll())[p.id]||{};
+  const attempts=p=>parseInt((p.attempts??local(p).attempts)||0,10);
+  const solved=p=>Number(p.total_score)>0&&parseInt((p.best_score??local(p).best_score)||0,10)>=Number(p.total_score);
+  const marked=p=>parseInt(mark(p).level,10)===1;
+  const star=p=>Object.hasOwn(mark(p),'is_starred')?!!mark(p).is_starred:!!p.is_starred;
+  function wrong(p){
+   const review=state.review?.[p.id];
+   if(review)return review.wrong;
+   const last=latestFor(p.id);
+   return last?last.verdict!=='AC':attempts(p)>0&&!solved(p);
+  }
+  function due(p){
+   const review=state.review?.[p.id];
+   if(!review)return wrong(p)||marked(p);
+   const date=String(review.due||'').slice(0,10);
+   return !date||date<=(today??=todayKey());
+  }
+  return {attempts,solved,marked,star,wrong,due,latest:latestFor,mark};
+ }
+ const wrong=p=>studyIndex().wrong(p),due=p=>studyIndex().due(p);
  const session=()=>state.session&&!state.session.done?state.session:null;
+ function roundFor(pid){
+  const s=session();
+  if(!s?.ids.includes(pid)||window.examRunForProblem?.(pid))return null;
+  return s;
+ }
+ function examAnswer(pid){
+  const s=roundFor(pid);
+  return s?.exam?(s.answers?.[pid]||{}):null;
+ }
  const btn=(t,js)=>'<button class="btn ghost" onclick="'+js+'">'+t+'</button>';
  function home(){
   if(window.CodeLab?.route())return;
@@ -61,7 +100,7 @@ const Learning = (() => {
   if(window.LearnTools?.route())return;
   const resultId=location.hash.split('/results/')[1];
   if(resultId){resultPage(resultId);return;}
-  const ss=session(), count=PROBLEMS.filter(due).length;
+  const index=studyIndex(),ss=session(),count=PROBLEMS.filter(index.due).length;
   const forms=state.forms||{}, groups={};
   PROBLEMS.forEach(p=>{const subject=subj(p);(groups[subject]??={});(groups[subject][p.source_section||'未分章']??=[]).push(p);});
   let bytes=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pta.'))bytes+=(k.length+localStorage.getItem(k).length)*2;}
@@ -84,7 +123,7 @@ const Learning = (() => {
    <label>错因<select id="lTag"><option value="">全部错因</option><option>概念不清</option><option>边界遗漏</option><option>审题错误</option><option>语法错误</option></select></label><label class="learnCheck"><input id="lShuffle" type="checkbox" checked>随机顺序</label></div></details>
    <p id="lMatch" role="status" aria-live="polite"></p><p class="hintline" id="lModeHint"></p><div class="btnrow"><button class="btn" id="lStart" onclick="Learning.start(false)">开始练习</button>${btn('恢复默认','Learning.resetForms()')}</div></section>
    <section><h2>最近练习</h2>${(state.history||[]).length?(state.history||[]).map(x=>'<p><a href="#/learn/results/'+x.id+'">'+E(new Date(x.started).toLocaleString())+' · '+(x.exam?'模拟考试':'连续练习')+' · '+Object.keys(x.results||{}).length+'/'+x.ids.length+'题</a></p>').join(''):'<p class="hintline">完成一轮练习后，可以在这里查看成绩和重练错题。</p>'}</section>
-   <section><h2>章节学习概览</h2>${Object.entries(groups).map(([subject,chapters])=>'<details class="learnChapter" '+(forms.lSubject===subject?'open':'')+'><summary>'+E(subjectName(subject))+' · '+Object.values(chapters).flat().filter(solvedOf).length+'/'+Object.values(chapters).flat().length+'题已满分</summary><div class="learnTable"><table class="ptable"><thead><tr><th>章节</th><th>未做</th><th>已尝试</th><th>已满分</th><th>今日到期</th></tr></thead><tbody>'+Object.entries(chapters).map(([title,ps])=>'<tr><td><a href="#/set/'+subject+(lecOf(title)?'/lecture/'+lecOf(title):'')+'">'+E(title)+'</a></td><td>'+ps.filter(p=>!attemptsOf(p)).length+'</td><td>'+ps.filter(p=>attemptsOf(p)>0).length+'</td><td>'+ps.filter(solvedOf).length+'</td><td>'+ps.filter(due).length+'</td></tr>').join('')+'</tbody></table></div></details>').join('')}</section>
+   <section><h2>章节学习概览</h2>${Object.entries(groups).map(([subject,chapters])=>'<details class="learnChapter" '+(forms.lSubject===subject?'open':'')+'><summary>'+E(subjectName(subject))+' · '+Object.values(chapters).flat().filter(index.solved).length+'/'+Object.values(chapters).flat().length+'题已满分</summary><div class="learnTable"><table class="ptable"><thead><tr><th>章节</th><th>未做</th><th>已尝试</th><th>已满分</th><th>今日到期</th></tr></thead><tbody>'+Object.entries(chapters).map(([title,ps])=>'<tr><td><a href="#/set/'+subject+(lecOf(title)?'/lecture/'+lecOf(title):'')+'">'+E(title)+'</a></td><td>'+ps.filter(p=>!index.attempts(p)).length+'</td><td>'+ps.filter(p=>index.attempts(p)>0).length+'</td><td>'+ps.filter(index.solved).length+'</td><td>'+ps.filter(index.due).length+'</td></tr>').join('')+'</tbody></table></div></details>').join('')}</section>
    <section><h2>笔记书签</h2>${bookmarks?'<ul>'+bookmarks+'</ul>':'<p class="hintline">还没有书签。阅读时可收藏当前小节，稍后从这里继续。</p><a href="#/notes">去读笔记 →</a>'}${Object.entries(state.notes||{}).filter(([,n])=>n.status).map(([slug,n])=>'<p><a href="#/notes/'+encodeURIComponent(slug)+'">'+E(n.title||slug)+'</a> · '+E(n.status)+'</p>').join('')}</section>
    <section><h2>备份与存储</h2><p>提交记录 ${localSubmissions().length} 条 · 约 ${(bytes/1024/1024).toFixed(2)} MB（估算）</p><p id="lBackupStatus">${backupText()}</p>${btn('导出完整备份','exportProgress()')}</section></div>`;
   for(const id of ['lSubject','lCount','lMode','lMinutes','lType','lScope','lTag'])if(forms[id]!=null)document.getElementById(id).value=forms[id];
@@ -95,7 +134,15 @@ const Learning = (() => {
  }
  function selectedProblems(){
   const val=id=>document.getElementById(id).value;
-  return PROBLEMS.filter(p=>(!val('lTag')||state.tags?.[p.id]?.includes(val('lTag')))&&(val('lSubject')==='all'||subj(p)===val('lSubject'))&&(val('lChapter')==='all'||p.source_section===val('lChapter'))&&(val('lType')==='all'||(p.line==='text')===(val('lType')==='theory'))&&({all:true,new:!attemptsOf(p),wrong:wrong(p),star:isStarred(p),review:due(p),marked:levelOf(p.id)===1}[val('lScope')]));
+  const tag=val('lTag'),subject=val('lSubject'),chapter=val('lChapter'),type=val('lType');
+  const index=studyIndex();
+  const matches={new:p=>!index.attempts(p),wrong:index.wrong,star:index.star,
+                 review:index.due,marked:index.marked}[val('lScope')];
+  return PROBLEMS.filter(p=>(!tag||state.tags?.[p.id]?.includes(tag))
+   &&(subject==='all'||subj(p)===subject)
+   &&(chapter==='all'||p.source_section===chapter)
+   &&(type==='all'||(p.line==='text')===(type==='theory'))
+   &&(!matches||matches(p)));
  }
  function storeForms(){state.forms={};document.querySelectorAll('.learnFields input,.learnFields select').forEach(el=>state.forms[el.id]=el.type==='checkbox'?el.checked:el.value);save();}
  function resetForms(){state.forms={};save();home();}
@@ -103,7 +150,7 @@ const Learning = (() => {
   const exam=document.getElementById('lMode').value!=='practice';document.getElementById('lTimeField').hidden=!exam;
   const n=Math.min(100,Math.max(1,Number(document.getElementById('lCount').value)||10)),matches=selectedProblems().length,take=Math.min(n,matches);
   document.getElementById('lMatch').textContent='匹配 '+matches+' 题 · 本轮抽取 '+take+' 题';const start=document.getElementById('lStart');start.textContent='开始'+take+'题'+(exam?'考试':'练习');start.disabled=!take;
-  document.getElementById('lModeHint').textContent=exam?'本场考试内自动保留已填写答案；每题提交后计分，交卷统一展示。离开仍继续计时。':'练习可随时继续；重新进入选择题保持未作答，历史答案可主动查看。';
+  document.getElementById('lModeHint').textContent=document.getElementById('lMode').value==='batch'?'本场考试自动保存答案，交卷时统一评测。离开仍继续计时。':exam?'本场考试内自动保留已填写答案；每题提交后计分，交卷统一展示。离开仍继续计时。':'练习可随时继续；重新进入选择题保持未作答，历史答案可主动查看。';
  }
  function fingerprint(){
   const b=oldBundle(),notes=Object.fromEntries(Object.entries(state.notes||{}).map(([k,n])=>[k,n]));
@@ -112,11 +159,74 @@ const Learning = (() => {
  }
  function backupText(){return '最近导出：'+(state.backup?new Date(state.backup).toLocaleString():'尚未导出')+' · '+(state.backupHash===fingerprint()?'当前学习数据已备份':'有新学习数据待备份（含成绩、草稿和标注）');}
  function archive(s){state.history??=[];const id=String(s.started);const item=JSON.parse(JSON.stringify({...s,id}));state.history=[item,...state.history.filter(x=>x.id!==id)].slice(0,50);return item;}
+ // 超长的不同输出无法从静态题库推导。缓存只供复盘，写失败时仍能交卷并查看预览。
+ async function outputCache(key,text){
+  try{
+   const cache=await caches.open('pta.caseOutput.v1');
+   const url='__case_output__/'+encodeURIComponent(key);
+   if(text!==undefined)return await cache.put(url,new Response(text));
+   return await (await cache.match(url))?.text();
+  }catch{return undefined;}
+ }
+ function compactResult(r){
+  if(!r?.cases?.length)return r;
+  const limit=4096;
+  return {...r,cases:r.cases.map(c=>{
+   const item={...c};
+   if(c.stdin?.length>limit)delete item.stdin;
+   if(c.expected?.length>limit){
+    item.expectedLength=c.expected.length;
+    delete item.expected;
+   }
+   if(c.stdout?.length>limit){
+    if(c.stdout===c.expected){item.sameOutput=true;delete item.stdout;}
+    else{
+     item.outputKey=crypto.randomUUID();
+     outputCache(item.outputKey,c.stdout);
+     item.stdout=c.stdout.slice(0,512)+'\n…（实际输出过长，仅保留预览）';
+    }
+   }
+   for(const k of ['detail','stderr'])if(c[k]?.length>limit)item[k]=c[k].slice(0,512)+'…';
+   return item;
+  })};
+ }
+ async function caseDiff(pid,result,index){
+  const c=result.cases[index];
+  let expected=c.expected,stdout=c.stdout;
+  if(c.expectedLength){
+   const sid=state.jobs?.[result.jobId]?.submissionId||result.submissionId;
+   if(sid&&!OFFLINE){
+    const receipt=await api('/api/submissions/'+Number(sid)+'?with_cases=1');
+    if(Number(receipt.problem_id)===pid)expected=receipt.cases[index]?.expected;
+   }else if(OFFLINE){
+    const p=localProblem(pid);
+    if(BANK_SPLIT)await ensureSubject(p.subject);
+    const full=await ensureCases(localProblem(pid));
+    const source=full.cases?.[index];
+    expected=source?.expected_stdout??source?.expected;
+   }
+   if(expected?.length!==c.expectedLength)throw Error('测试点不可用');
+  }
+  if(c.sameOutput)stdout=expected;
+  else if(c.outputKey)stdout=await outputCache(c.outputKey)??stdout;
+  return diff(expected,stdout);
+ }
  function resultPage(id){
   const s=(state.history||[]).find(x=>x.id===id)||(String(state.session?.started)===id?state.session:null);
   if(!s){document.getElementById('app').innerHTML='<div class="learn"><h1>练习记录不存在</h1><a href="#/learn">返回学习中心</a></div>';return;}
   const rs=Object.values(s.results||{}),score=rs.reduce((n,r)=>n+Number(r.score||0),0),max=s.ids.reduce((n,id)=>n+Number(PROBLEMS.find(p=>p.id===id)?.total_score||0),0);
-  document.getElementById('app').innerHTML='<div class="learn" id="lSummary"><a href="#/learn">← 学习中心</a><h1 tabindex="-1">本轮总结</h1><p>'+(s.exam?'模拟考试':'连续练习')+' · '+(s.auto?'到时自动交卷 · ':'')+'用时 '+Math.max(1,Math.round(((s.done||Date.now())-s.started)/60000))+' 分钟</p><div class="learnToday"><b>'+score+' / '+max+' 分</b><span>'+rs.length+' / '+s.ids.length+'题已提交 · '+rs.filter(r=>r.verdict==='AC').length+'题答对</span></div><div class="btnrow">'+btn('重练本轮错题',"Learning.retry('"+id+"')")+btn('导出本轮记录',"Learning.exportRound('"+id+"')")+'</div>'+s.ids.map(pid=>{const r=s.results?.[pid],draft=s.answers?.[pid],p=PROBLEMS.find(p=>p.id===pid);return '<details><summary>'+E(name(p))+' · '+E(r?(VERDICT_TXT[r.verdict]||r.verdict):(hasAnswer(draft)?'已填写，未提交':'未作答'))+(s.flags?.[pid]?' · 待检查':'')+'</summary><pre>'+E(r?.answer??draft?.text??'')+'</pre>'+(r?'<p>'+Number(r.score||0)+' / '+Number(r.max_score||0)+' 分</p><p>'+E(r.message||'')+'</p>'+(r.cases||[]).map(c=>'<details><summary>测试点 · '+E(c.verdict)+'</summary>'+diff(c.expected,c.stdout)+'</details>').join(''):'<p>未提交的填写内容仅保留供回顾，不计分。</p>')+'<a href="#/p/'+pid+'">重新练习</a></details>';}).join('')+'<p class="hintline">保留最近50轮练习，完整备份包含这些记录。</p></div>';
+  document.getElementById('app').innerHTML='<div class="learn" id="lSummary"><a href="#/learn">← 学习中心</a><h1 tabindex="-1">本轮总结</h1><p>'+(s.exam?'模拟考试':'连续练习')+' · '+(s.auto?'到时自动交卷 · ':'')+'用时 '+Math.max(1,Math.round(((s.done||Date.now())-s.started)/60000))+' 分钟</p><div class="learnToday"><b>'+score+' / '+max+' 分</b><span>'+rs.length+' / '+s.ids.length+'题已提交 · '+rs.filter(r=>r.verdict==='AC').length+'题答对</span></div><div class="btnrow">'+btn('重练本轮错题',"Learning.retry('"+id+"')")+btn('导出本轮记录',"Learning.exportRound('"+id+"')")+'</div>'+s.ids.map(pid=>{const r=s.results?.[pid],draft=s.answers?.[pid],p=PROBLEMS.find(p=>p.id===pid);return '<details><summary>'+E(name(p))+' · '+E(r?(VERDICT_TXT[r.verdict]||r.verdict):(hasAnswer(draft)?'已填写，未提交':'未作答'))+(s.flags?.[pid]?' · 待检查':'')+'</summary><pre>'+E(r?.answer??draft?.text??'')+'</pre>'+(r?'<p>'+Number(r.score||0)+' / '+Number(r.max_score||0)+' 分</p><p>'+E(r.message||'')+'</p>'+(r.cases||[]).map((c,i)=>'<details data-pid="'+Number(pid)+'" data-case-index="'+i+'"><summary>测试点 · '+E(c.verdict)+'</summary></details>').join(''):'<p>未提交的填写内容仅保留供回顾，不计分。</p>')+'<a href="#/p/'+pid+'">重新练习</a></details>';}).join('')+'<p class="hintline">保留最近50轮练习，完整备份包含这些记录。</p></div>';
+  for(const el of document.querySelectorAll('#lSummary [data-case-index]')){
+   el.addEventListener('toggle',async()=>{
+    if(!el.open||el.dataset.loading||el.querySelector('.learnDiff'))return;
+    const pid=Number(el.dataset.pid),index=Number(el.dataset.caseIndex);
+    el.dataset.loading='1';
+    el.querySelector('p')?.remove();
+    try{el.insertAdjacentHTML('beforeend',await caseDiff(pid,s.results[pid],index));}
+    catch{el.insertAdjacentHTML('beforeend','<p>暂时无法加载测试点，请重新展开重试。</p>');}
+    finally{delete el.dataset.loading;}
+   });
+  }
   document.querySelector('#lSummary h1').focus({preventScroll:true});
  }
  function exportRound(id){const s=state.history?.find(x=>x.id===id);if(!s)return;const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='practice-'+id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -124,7 +234,7 @@ const Learning = (() => {
 
  function chapters(){const v=document.getElementById('lSubject').value;const arr=[...new Set(PROBLEMS.filter(p=>v==='all'||subj(p)===v).map(p=>p.source_section).filter(Boolean))];document.getElementById('lChapter').innerHTML='<option value="all">全部章节</option>'+arr.map(x=>'<option>'+E(x)+'</option>').join('')}
  function start(review){
-  let ps=review?PROBLEMS.filter(due):selectedProblems();
+  let ps=review?PROBLEMS.filter(studyIndex().due):selectedProblems();
   if(!ps.length){toast('当前范围没有题目，请调整条件','err');return;}
   if(session()&&!confirm('结束当前练习并开始新一轮？'))return;
   captureAnswer();if(session())archive({...session(),done:Date.now()});
@@ -138,25 +248,57 @@ const Learning = (() => {
  function jump(i){captureAnswer();const s=session();if(!s)return;s.index=Math.max(0,Math.min(i,s.ids.length-1));save();resume();}
  function hasAnswer(a){return !!(a&&(a.choices?.length||a.text?.trim()));}
  function captureAnswer(){
-  const s=session();if(!s?.exam||(s.owner&&s.owner!==tabId)||SET.view!=='p'||!CUR||!s.ids.includes(CUR.id)||!document.querySelector('.ptitle'))return;
+  if(SET.view!=='p'||!CUR||SET.id!==CUR.id)return;
+  const s=roundFor(CUR.id),root=document.querySelector('.ptitle');
+  if(!s?.exam||(s.owner&&s.owner!==tabId)||root?.dataset.examRestored!==String(s.started))return;
   s.answers??={};const choices=[...document.querySelectorAll('.choice input:checked')].map(x=>Number(x.closest('.choice').dataset.i));
-  const text=CUR.is_choice?(questionTypeKey(CUR)==='true_false'?(document.querySelector('.choice input:checked')?.closest('.choice').dataset.v||''):choices.map(i=>String.fromCharCode(65+i)).join('')):codeValue();s.answers[CUR.id]={choices,text};save();
+  const text=CUR.is_choice?(questionTypeKey(CUR)==='true_false'?(document.querySelector('.choice input:checked')?.closest('.choice').dataset.v||''):choices.map(i=>String.fromCharCode(65+i)).join('')):codeValue();
+  const prev=s.answers[CUR.id];
+  const lang=CUR.line==='text'?'text':document.getElementById('langSel')?.value||prev?.lang||CUR.line;
+  const interpreter=document.getElementById('interpSel')?.value;
+  const next={...prev,choices,text,lang};
+  if(interpreter)next.interpreter=interpreter;
+  if(!equal(prev,next)){s.answers[CUR.id]=next;save();}
  }
  function restoreAnswer(){
-  const s=session(),root=document.querySelector('.ptitle');if(!s?.exam||!root||!s.ids.includes(CUR?.id)||root.dataset.examRestored)return;
-  root.dataset.examRestored='1';const a=s.answers?.[CUR.id];if(!a)return;
+  if(SET.view!=='p'||!CUR||SET.id!==CUR.id)return;
+  const s=roundFor(CUR.id),root=document.querySelector('.ptitle');
+  if(!s?.exam||!root||root.dataset.examRestored===String(s.started))return;
+  root.dataset.examRestored=String(s.started);
+  const a=s.answers?.[CUR.id]||{};
+  for(const [key,value] of [['langSel',a.lang],['interpSel',a.interpreter]]){
+   const sel=document.getElementById(key);
+   if(sel&&value&&Array.from(sel.options).some(opt=>opt.value===value)){
+    sel.value=value;
+    if(key==='langSel')onLangChange();
+   }
+  }
   if(CUR.is_choice)document.querySelectorAll('.choice').forEach(x=>{const on=a.choices?.includes(Number(x.dataset.i));x.querySelector('input').checked=!!on;x.classList.toggle('on',!!on);});
-  else{const input=document.getElementById('codeBox');if(input)input.value=a.text||'';if(smartEditor&&smartEditorProblemId===CUR.id)smartEditor.view.dispatch({changes:{from:0,to:smartEditor.view.state.doc.length,insert:a.text||''}});}
+  else{const input=document.getElementById('codeBox');if(input)input.value=a.text||'';if(smartEditor&&smartEditorProblemId===CUR.id&&codeValue()!==(a.text||''))smartEditor.view.dispatch({changes:{from:0,to:smartEditor.view.state.doc.length,insert:a.text||''}});}
  }
  function finish(force=false){
   captureAnswer();const s=session();if(!s)return;if(s.exam&&s.owner&&s.owner!==tabId){toast('请先在本页接管考试');return;}const missing=s.ids.filter(id=>!s.results?.[id]).length,flagged=s.ids.filter(id=>s.flags?.[id]).length;
-  if(!force&&!confirm('确认结束本轮？还有 '+missing+' 题未提交，'+flagged+' 题待检查。已填写但未提交的内容会保留，不计分。'))return;
-  if(s.mode==='batch')window.LearnTools?.queueExam(s);const completed={...s,...session(),done:Date.now(),auto:!!force};state.session=completed;const item=archive(completed);save();document.body.classList.remove('examActive');location.hash='#/learn/results/'+item.id;if(SET.view==='learn')home();
+  const batch=s.mode==='batch';
+  const question=batch?'确认结束本轮？还有 '+s.ids.filter(id=>!hasAnswer(s.answers?.[id])).length+' 题未作答，'+flagged+' 题待检查。已填写的答案将统一评测。':'确认结束本轮？还有 '+missing+' 题未提交，'+flagged+' 题待检查。已填写但未提交的内容会保留，不计分。';
+  if(!force&&!confirm(question))return;
+  // 刷新后计时器可能先于题库就绪，提交计划必须能找到本场所有已填写的题目。
+  const jobs=batch?window.LearnTools?.planExam(s):[];
+  if(!jobs)return;
+  const prior=state;
+  const completed={...s,done:Date.now(),auto:!!force,results:{...s.results}};
+  // 允许仍然打开的老轮次归档，不批量改写历史记录。
+  for(const [pid,r] of Object.entries(completed.results))completed.results[pid]=compactResult(r);
+  state={...state,session:completed};
+  const item=archive(completed);
+  if(jobs.length)state.jobs={...state.jobs,...Object.fromEntries(jobs.map(j=>[j.id,j]))};
+  if(!save()){state=prior;return;}
+  if(jobs.length)window.LearnTools.queueExam(jobs);
+  document.body.classList.remove('examActive');location.hash='#/learn/results/'+item.id;if(SET.view==='learn')home();
  }
 
  function flag(){const s=session();if(s){s.flags[CUR.id]=!s.flags[CUR.id];save();banner()}}
  function banner(){
-  document.getElementById('learnBanner')?.remove();const s=session(),active=s&&SET.view==='p'&&s.ids.includes(CUR?.id);document.body.classList.toggle('examActive',!!(active&&s.exam));if(!active)return;
+  document.getElementById('learnBanner')?.remove();const s=roundFor(CUR?.id),active=s&&SET.view==='p';document.body.classList.toggle('examActive',!!(active&&s.exam));if(!active)return;
   s.index=s.ids.indexOf(CUR.id);const b=document.createElement('div');b.id='learnBanner';b.className='learnBanner';
   const elsewhere=s.exam&&s.owner&&s.owner!==tabId;
   const remaining=Math.max(0,Math.ceil((s.deadline-Date.now())/1000)),clock=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
@@ -190,7 +332,7 @@ const Learning = (() => {
    if(push.length)await pushReviews(push);
   }catch(e){/* 后端不可用时保留本地排期 */}
  }
- function record(r){if(r._recorded)return;if(!CUR||['pending','judging'].includes(r.verdict))return;captureAnswer();const id=CUR.id;state.review??={};const old=state.review[id]||{},good=r.verdict==='AC',days=good?Math.min(30,(old.days||1)*2):1;state.review[id]={wrong:!good,days,due:plusDays(days),at:Date.now(),streak:good?((old.streak||0)+1):0,res:r.verdict};const s=session();if(s&&s.ids.includes(id)){s.results[id]={verdict:r.verdict,score:r.score,max_score:r.max_score,cases:r.cases||[],message:r.message||'',answer:typeof r.code==='string'?r.code:(latest(id)?.code ?? (CUR.line==='text'?readTheoryAnswer():codeValue()))};}save();pushReviews([id]);banner()}
+ function record(r){if(r._recorded)return;if(!CUR||['pending','judging'].includes(r.verdict))return;captureAnswer();const id=CUR.id;state.review??={};const old=state.review[id]||{},good=r.verdict==='AC',days=good?Math.min(30,(old.days||1)*2):1;state.review[id]={wrong:!good,days,due:plusDays(days),at:Date.now(),streak:good?((old.streak||0)+1):0,res:r.verdict};const s=roundFor(id);if(s){s.results[id]=compactResult({submissionId:r.id,verdict:r.verdict,score:r.score,max_score:r.max_score,cases:r.cases||[],message:r.message||'',answer:typeof r.code==='string'?r.code:(latest(id)?.code ?? (CUR.line==='text'?readTheoryAnswer():codeValue()))});}save();pushReviews([id]);banner()}
  function tags(){if(SET.view!=='p'||!CUR||document.getElementById('lTags'))return;const box=document.querySelector('[data-pnotebox]');if(!box)return;const d=document.createElement('div');d.id='lTags';d.innerHTML='<p>错因分类</p>'+['概念不清','边界遗漏','审题错误','语法错误'].map(t=>'<label style="margin-right:14px"><input type="checkbox" '+(state.tags?.[CUR.id]?.includes(t)?'checked':'')+' onchange="Learning.tag(this)"> '+t+'</label>').join('');box.append(d)}
  function tag(el){state.tags??={};const arr=[...document.querySelectorAll('#lTags input:checked')].map(x=>x.parentElement.textContent.trim());state.tags[CUR.id]=arr;save();if(typeof pushReason==='function')pushReason(CUR.id,arr)}
  /* 服务端拉回的错因回填到界面（复选框）。与本地一致时不写，避免无谓的 save() */
@@ -231,11 +373,19 @@ const Learning = (() => {
  migrateReview();migrateTagsToMastery();
  const nav=document.createElement('a');nav.href='#/learn';nav.innerHTML='<svg class="ic"><use href="#i-cap"/></svg>学习中心';document.getElementById('navWB').after(nav);
  const oldResult=renderResult;renderResult=function(r){record(r);oldResult(r);if(!session()?.exam){document.getElementById('resultBox')?.insertAdjacentHTML('beforeend','<p class="hintline">本轮已完成，下次回顾：'+(state.review[CUR.id]?.due||'明天')+'</p>');}if(CUR.line!=='text')for(const [i,c] of (r.cases||[]).entries()){if(c.expected!==undefined&&c.stdout!==undefined&&c.expected!==c.stdout)document.querySelectorAll('.caseBody')[i]?.insertAdjacentHTML('beforeend',diff(c.expected,c.stdout))}};
- const oldSequence=problemSequence;problemSequence=function(subject){const ss=session();if(ss&&SET.view==='p'&&ss.ids.includes(SET.id))return ss.ids.map(id=>PROBLEMS.find(p=>p.id===id)).filter(Boolean);return oldSequence(subject)};
- const oldWrong=wrongbookData;wrongbookData=async function(){return (await oldWrong()).map(x=>({...x,is_wrong:x.is_wrong||wrong(x)}))};
+ const oldSequence=problemSequence;problemSequence=function(subject){const ss=roundFor(SET.id);if(ss&&SET.view==='p')return ss.ids.map(id=>PROBLEMS.find(p=>p.id===id)).filter(Boolean);return oldSequence(subject)};
+ const oldWrong=wrongbookData;wrongbookData=async function(){const rows=await oldWrong(),index=studyIndex();return rows.map(x=>({...x,is_wrong:x.is_wrong||index.wrong(x)}))};
  viewSubmissions=submissions;
- const oldBundle=progressBundle;progressBundle=function(){return {...oldBundle(),learning:state}};
- const oldExport=exportProgress;exportProgress=function(){state.backup=Date.now();state.backupHash=fingerprint();try{localStorage.setItem(KEY,JSON.stringify(state));oldExport();const el=document.getElementById('lBackupStatus');if(el)el.textContent=backupText();}catch(e){toast('备份状态保存失败，请检查存储空间','err');}};
+ const oldBundle=progressBundle;progressBundle=function(){return ProgressMap.describe({...oldBundle(),learning:state})};
+ const oldExport=exportProgress;
+ exportProgress=async function(){
+  const stamp=Date.now(),hash=fingerprint();
+  try{
+   if(!await oldExport())return;
+   pull();state.backup=stamp;state.backupHash=hash;
+   if(save()){const el=document.getElementById('lBackupStatus');if(el)el.textContent=backupText();}
+  }catch(e){toast('备份状态保存失败，请检查存储空间','err');}
+ };
  let scrollTimer;addEventListener('scroll',()=>{if(SET.view!=='note'||!document.getElementById('lNote'))return;const slug=SET.slug,y=scrollY;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(SET.view==='note'&&SET.slug===slug){noteData().y=y;save();updateNoteControls()}},200)},{passive:true});
  document.addEventListener('input',e=>{if(e.target.closest('#app'))captureAnswer();});document.addEventListener('change',e=>{if(e.target.closest('#app'))captureAnswer();});window.addEventListener('hashchange',captureAnswer);window.addEventListener('pagehide',captureAnswer);
  function navState(){const nav=document.querySelector('a[href="#/learn"]');if(nav){const active=SET.view==='learn';nav.classList.toggle('on',active);if(active)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');}}
@@ -246,5 +396,5 @@ const Learning = (() => {
 .learn [hidden]{display:none!important}#lSummary h1:focus{outline:none}.learnToday{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;background:var(--panel);border:1px solid var(--border);border-radius:10px}.learnToday h2{margin:0 0 8px}.learnToday .hintline{margin:0}.learn .learnAdvanced{padding:12px 0}.learnFields label{min-width:100px}.learnCheck{display:flex!important;align-items:center}.learnChapter>summary{font-weight:600}.learnChapter .learnTable{max-height:none}.learnBanner{padding:12px 20px;position:relative;background:var(--panel)}.learnBannerMain{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.learnBannerMain a{margin-left:auto}.learnBanner .btnrow{margin:8px 0 0}.learnAnswerCard{position:relative}.learnAnswerCard>div{position:absolute;z-index:30;top:30px;left:0;width:300px;max-height:240px;overflow:auto;padding:12px;display:flex;flex-wrap:wrap;gap:6px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow)}body:has(#learnBanner) .crumb+.btnrow{display:none}body:has(#learnBanner) .problemSteps{display:none}.noteReadTools{position:fixed;bottom:22px;right:26px;z-index:40;display:flex;align-items:center;gap:12px;padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 22px #0002}.noteReadTools select{padding:7px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px}.noteSectionBookmark{font-size:12px;font-weight:400;margin-left:12px;padding:3px 8px;border-radius:5px;border:1px solid var(--border);color:var(--muted);background:var(--panel);cursor:pointer}.noteSectionBookmark[aria-pressed=true]{color:var(--primary);border-color:var(--primary)}.noteMain{padding-bottom:80px}.notesView .hljs-comment,.notesView .hljs-quote{color:#66716b!important}html[data-theme=dark] .notesView .hljs-comment,html[data-theme=dark] .notesView .hljs-quote{color:#a9b9b1!important}@media(prefers-color-scheme:dark){html:not([data-theme=light]) .notesView .hljs-comment,html:not([data-theme=light]) .notesView .hljs-quote{color:#a9b9b1!important}}@media(max-width:800px){.learnToday{align-items:flex-start;flex-direction:column}.noteReadTools{right:12px;left:12px;bottom:12px;flex-wrap:wrap}.learnBannerMain a{margin-left:0}.learnFields select{max-width:100%}}
 `;
  const style=document.createElement('style');style.textContent='.learn{max-width:1100px;margin:30px auto}.learn section{padding:24px 0;border-top:1px solid var(--border);margin-top:24px}.learnFields{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}.learnFields label{display:grid;gap:7px}.learnFields input[type=checkbox]{width:18px;height:18px}.learnFields select{max-width:260px}.learnFields input[type=number]{width:86px}.learn input,.learn select,#lNote select{padding:9px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px}.learn details{padding:12px 0;border-bottom:1px solid var(--border)}.learn pre,.learnDiff pre{white-space:pre-wrap;overflow-wrap:anywhere}.learnTable{max-height:450px;overflow:auto}.learnBanner{grid-column:1/-1;background:var(--panel2);padding:16px 24px;border-bottom:1px solid var(--border)}.learnBanner .btnrow{margin:10px 0}.learnDiff{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}.learnDiff>div{min-width:0}.learnDiff mark{background:#ffe3a0;color:#352600}.examActive #resultBox,.examActive #histBox,.examActive .previousCode,.examActive .resultActions{display:none!important}#lTags{padding:14px 0}#lRemote{white-space:pre-wrap}';document.head.append(style);document.head.append(extraStyle);
- return {data:()=>state,sync:()=>pull(),update:fn=>{pull();fn(state);return save();},refresh:()=>{pull();if(SET.view==='learn')home();},capture:captureAnswer,canEdit:()=>!session()?.exam||!session()?.owner||session().owner===tabId,subjectName,subjects,home,chapters,resetForms,retry,exportRound,start,resume,jump,finish,flag,tag,applyReason,tagsOf,syncReviews,pushReviews,markNote,noteStatus,filterSubs,compare,diff,wrong,due};
+ return {studyIndex,data:()=>state,sync:()=>pull(),update:fn=>{pull();fn(state);return save();},refresh:()=>{pull();if(SET.view==='learn')home();},capture:captureAnswer,canEdit:()=>{const s=roundFor(CUR?.id);return !s?.exam||!s.owner||s.owner===tabId;},roundFor,examAnswer,compactResult,subjectName,subjects,home,chapters,resetForms,retry,exportRound,start,resume,jump,finish,flag,tag,applyReason,tagsOf,syncReviews,pushReviews,markNote,noteStatus,filterSubs,compare,diff,wrong,due};
 })();

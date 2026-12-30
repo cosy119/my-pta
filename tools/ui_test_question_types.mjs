@@ -3,13 +3,8 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { siteDir as root, launchBrowser, newTestPage } from './ui_browser.mjs';
 
-const repo = process.cwd();
-const root = path.resolve(process.env.PTA_SITE_DIR || path.join(repo, 'docs'));
-const moduleDir = process.env.NODE_MODULES_DIR || path.join(repo, 'experiments/pyodide-judge/node_modules');
-const require = createRequire(path.join(moduleDir, 'noop.js'));
-const puppeteer = require('puppeteer-core');
 const bank = JSON.parse(fs.readFileSync(path.join(root, 'problems.json'), 'utf8'));
 const items = bank.items || [];
 if (!items.length || items.some(p => !p.question_type)) throw Error('静态题库缺少 question_type');
@@ -25,13 +20,10 @@ const server = http.createServer((req, res) => {
     res.end(data);
   });
 });
-await new Promise(resolve => server.listen(0, resolve));
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
-const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true, args: ['--no-sandbox']
-});
-const page = await browser.newPage();
+const browser = await launchBrowser();
+const page = await newTestPage(browser);
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 const check = (name, ok) => { if (!ok) throw Error(name); console.log('PASS ' + name); };
@@ -40,6 +32,7 @@ try {
   await page.waitForSelector('.typeSelect');
   const expectedFill = items.filter(p => p.subject === 'linux' && p.question_type === 'fill_blank').length;
   await page.select('.typeSelect', 'fill_blank');
+  await page.waitForFunction(n => document.querySelectorAll('.ptable tbody tr').length === n, {}, expectedFill);
   const shown = await page.$$('.ptable tbody tr');
   check('题型筛选计数', shown.length === expectedFill && expectedFill > 0);
   check('列表题型标签', await page.$$eval('.ptable tbody .tyTag', tags => tags.every(t => t.textContent === '填空题')));

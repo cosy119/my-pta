@@ -48,89 +48,20 @@ from app.judge.runner_base import Limits                     # noqa: E402
 from app.judge.runner_cpp import LANG_SPECS, CompileRunner, canon_lang  # noqa: E402
 from app.judge.runner_python import PythonRunner             # noqa: E402
 from app.judge.runner_text import TextRunner                 # noqa: E402
-from app.problems_bank import BANK_PROBLEMS                  # noqa: E402
-from app.problems_bank_ds import DS_PROBLEMS                 # noqa: E402
-from app.seed import CORE_PROBLEMS                           # noqa: E402
+from app.seed import SEED_PROBLEMS                          # noqa: E402
 
-try:                                                         # Linux 线可能还没写
-    from app.problems_bank_linux import LINUX_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    LINUX_PROBLEMS = []
-
-try:                                                         # 技巧特训章（两线）
-    from app.problems_bank_py_tricks import PY_TRICKS_PROBLEMS
-    from app.problems_bank_ds_tricks import DS_TRICKS_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    PY_TRICKS_PROBLEMS = []
-    DS_TRICKS_PROBLEMS = []
-
-try:                                                         # 理论题章（两线，2026-10-19）
-    from app.problems_bank_py_theory import PY_THEORY_PROBLEMS
-    from app.problems_bank_py_theory2 import PY_THEORY2_PROBLEMS
-    from app.problems_bank_ds_theory import DS_THEORY_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    PY_THEORY_PROBLEMS = []
-    PY_THEORY2_PROBLEMS = []
-    DS_THEORY_PROBLEMS = []
-
-try:                                                         # 编程精练章（两线，2026-10-19）
-    from app.problems_bank_py_prog import PY_PROG_PROBLEMS
-    from app.problems_bank_ds_prog import DS_PROG_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    PY_PROG_PROBLEMS = []
-    DS_PROG_PROBLEMS = []
-
-try:                                                         # 链表专题（PTA 经典，2026-11-01）
-    from app.problems_bank_ds_list import DS_LIST_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    DS_LIST_PROBLEMS = []
-
-try:                                                         # 二进制统计族（Python 线，2026-10-20）
-    from app.problems_bank_py_bits import PY_BITS_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    PY_BITS_PROBLEMS = []
-
-try:                                                         # 期末速成复习（PTA 六实验，2026-11-24）
-    from app.problems_bank_py_final import PY_FINAL_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    PY_FINAL_PROBLEMS = []
-
-try:                                                         # C++ 基础线（2026-10-21）
-    from app.problems_bank_cpp_theory import CPP_THEORY_PROBLEMS
-    from app.problems_bank_cpp_theory2 import CPP_THEORY2_PROBLEMS
-    from app.problems_bank_cpp_prog import CPP_PROG_PROBLEMS
-    from app.problems_bank_cpp_tricks import CPP_TRICKS_PROBLEMS
-except ImportError:                                          # pragma: no cover
-    CPP_THEORY_PROBLEMS = []
-    CPP_THEORY2_PROBLEMS = []
-    CPP_PROG_PROBLEMS = []
-    CPP_TRICKS_PROBLEMS = []
-
-# C++ 基础编程题册（2026-10-21，按册生成，逐册可选 —— 单册缺失不该拖垮整线）
-CPP_BASIC_BANKS: list[list[dict]] = []
-for _n in range(1, 9):
-    try:
-        _mod = __import__("app.problems_bank_cpp_basic%d" % _n, fromlist=["x"])
-        CPP_BASIC_BANKS.append(getattr(_mod, "CPP_BASIC%d_PROBLEMS" % _n))
-    except Exception:                                        # pragma: no cover
-        pass
-CPP_BASIC_PROBLEMS = [p for b in CPP_BASIC_BANKS for p in b]
-
-# ★ CORE 必须并进来。它住在 `app/seed.py` 而不是 `problems_bank.py`，
-#   曾经因此完全落在对拍范围之外 —— SEED_PROBLEMS = CORE + BANK + DS + LINUX，
-#   而这里只验了 BANK，于是 CORE 那几道题**连单撞都没有**（2026-10-13 发现）。
-LINES = (
-    ("py", "Python 线", CORE_PROBLEMS + BANK_PROBLEMS + PY_TRICKS_PROBLEMS
-                        + PY_THEORY_PROBLEMS + PY_THEORY2_PROBLEMS + PY_PROG_PROBLEMS
-                        + PY_BITS_PROBLEMS + PY_FINAL_PROBLEMS),
-    ("ds", "数据结构线（C/C++）", DS_PROBLEMS + DS_TRICKS_PROBLEMS
-                                  + DS_THEORY_PROBLEMS + DS_PROG_PROBLEMS
-                                  + DS_LIST_PROBLEMS),
-    ("cpp", "C++ 基础线", CPP_TRICKS_PROBLEMS + CPP_THEORY_PROBLEMS
-                          + CPP_THEORY2_PROBLEMS + CPP_PROG_PROBLEMS
-                          + CPP_BASIC_PROBLEMS),
-    ("linux", "Linux 线（理论题）", LINUX_PROBLEMS),
+# 直接使用实际入库清单。部分题库已汇总其他模块，再次拼接会重复执行其中的题目。
+LINES = tuple(
+    (tag, name, [p for p in SEED_PROBLEMS if (p.get("subject") or "python") == subject])
+    for tag, name, subject in (
+        ("py", "Python 线", "python"),
+        ("ds", "数据结构线（C/C++）", "ds"),
+        ("cpp", "C++ 基础线", "cpp"),
+        ("linux", "Linux 线（理论题）", "linux"),
+    )
 )
+if sum(len(bank) for _, _, bank in LINES) != len(SEED_PROBLEMS):
+    raise ValueError("发现未纳入对拍的题目科目")
 
 
 def make_runner(prob: dict, cfg):

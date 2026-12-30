@@ -12,6 +12,7 @@
      NODE_MODULES_DIR=<含 puppeteer-core 的目录> node tools/ui_e2e_dash.mjs
    =================================================================== */
 import fs from 'node:fs';
+import { executablePath as CHROME } from './ui_browser.mjs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,16 +30,8 @@ function loadDep(name, extra) {
 const puppeteer = loadDep('puppeteer-core',
   [path.join(process.cwd(), 'experiments', 'pyodide-judge', 'node_modules')]);
 
-const CHROME = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-].find(p => fs.existsSync(p));
-if (!CHROME) { console.error('找不到系统 Chrome/Edge'); process.exit(3); }
-
 const ROOT = process.cwd();
-const PY = process.env.PTA_PY || 'D:/Pythontools/Python/python.exe';
+const PY = process.env.PTA_PY || (process.platform === 'win32' ? 'python' : 'python3');
 const LIVE_PORT = 8821, LIVE_WEB_PORT = 8822, STATIC_PORT = 8823;
 const SHOT_DIR = process.env.PTA_SHOT_DIR || os.tmpdir();
 
@@ -166,7 +159,7 @@ async function runOnline(browser) {
      等于每次开页面都换一个空账号。线上 Pages 仍必须是随机 hex。 */
   ok('前端拿到了可用通行证（本机默认账号或随机 hex）',
     /^[0-9a-f]{16,64}$/.test(tok) || tok === 'local-default-user', tok.slice(0, 12) + '…');
-  console.log('  seed: ' + seed(path.join(ROOT, 'data', '_bank_test.db'), tok));
+  console.log('  seed: ' + seed(dbPath, tok));
 
   /* seed 之后必须整页重载：只改 hash 不会重新拉 /api/catalog，
      KPI 和雷达图读的是启动时的 CATALOG，不重载就一直在跟旧数据对拍。 */
@@ -337,12 +330,13 @@ async function runOffline(browser) {
 console.log('='.repeat(72));
 console.log('工作台 —— 真 Chrome 端到端');
 console.log('='.repeat(72));
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-dash-'));
-const dbPath = path.join(ROOT, 'data', '_bank_test.db');
+const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pta-dash-'));
+const userDataDir = path.join(testDir, 'profile');
+const dbPath = path.join(testDir, '_bank_test.db');
 const procs = [];
 const be = spawn(PY, ['-m', 'uvicorn', 'app.main:app',
   '--host', '127.0.0.1', '--port', String(LIVE_PORT), '--log-level', 'warning'], {
-  cwd: ROOT, env: Object.assign({}, process.env, { PTA_DB: dbPath }),
+  cwd: ROOT, env: Object.assign({}, process.env, { PTA_DB: dbPath, PTA_TMP_JUDGE: path.join(testDir, 'judge') }),
   stdio: ['ignore', 'ignore', 'pipe'],
 });
 procs.push(be);
@@ -352,6 +346,7 @@ let srv1 = null, srv2 = null, browser = null;
 try {
   const health = await waitJson(`http://127.0.0.1:${LIVE_PORT}/api/health`);
   if (!health) throw new Error('后端没起来');
+  if (!health.db || path.resolve(health.db) !== dbPath) throw new Error('端口已被其他服务占用，停止测试');
   console.log('后端就绪：' + health.db);
   srv1 = await serveStatic(path.join(ROOT, 'docs'), LIVE_WEB_PORT, LIVE_PORT);
   srv2 = await serveStatic(path.join(ROOT, 'docs'), STATIC_PORT);
@@ -368,7 +363,7 @@ try {
   if (srv1) { try { srv1.close(); } catch (e) {} }
   if (srv2) { try { srv2.close(); } catch (e) {} }
   for (const p of procs) { try { p.kill(); } catch (e) {} }
-  try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (e) {}
+  try { fs.rmSync(testDir, { recursive: true, force: true }); } catch (e) {}
 }
 console.log('\n' + '='.repeat(72));
 console.log(`通过 ${passed} 项 / 失败 ${failed} 项`);

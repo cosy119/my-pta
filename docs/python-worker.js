@@ -1,6 +1,7 @@
 import { loadPyodide } from './pyodide/pyodide.mjs';
 
 const base = new URL('python/', import.meta.url);
+const version = new URL(import.meta.url).search;
 let judge = null;
 let run = null;
 
@@ -35,12 +36,31 @@ async function assertStdlib(url) {
       + ' 浏览器策略拦了 .zip 下载（网页防护、下载保护这类开关），关掉它或换个浏览器再试。');
 }
 
+// Pyodide 314.0.7 catches instantiateStreaming errors without rejecting
+// loadPyodide. Forward the original rejection during this worker's boot only.
+// Keep the native streaming path: no duplicate download or WASM buffering.
+async function loadEngine(indexURL) {
+  const instantiate = WebAssembly.instantiateStreaming;
+  if (!instantiate) return loadPyodide({ indexURL });
+  let fail;
+  const interrupted = new Promise((_, reject) => { fail = reject; });
+  WebAssembly.instantiateStreaming = async (...args) => {
+    try { return await instantiate(...args); }
+    catch (error) {
+      fail(Error('Python 引擎 pyodide.asm.wasm 加载失败（' + describe(error) + '），请重试。'));
+      throw error;
+    }
+  };
+  try { return await Promise.race([loadPyodide({ indexURL }), interrupted]); }
+  finally { WebAssembly.instantiateStreaming = instantiate; }
+}
+
 async function boot() {
   const indexURL = new URL('pyodide/', import.meta.url).href;
   await assertStdlib(indexURL + 'python_stdlib.zip');
   let py;
   try {
-    py = await loadPyodide({ indexURL });
+    py = await loadEngine(indexURL);
   } catch (error) {
     const reason = describe(error);
     /* 标准库没装成时 Pyodide 会在 bootstrap 阶段直接 exit(1)，翻译成人话。 */
@@ -51,8 +71,8 @@ async function boot() {
     throw error;
   }
   const [compare, driver] = await Promise.all([
-    fetch(new URL('compare.py', base)).then(r => { if (!r.ok) throw Error('compare.py: HTTP ' + r.status); return r.text(); }),
-    fetch(new URL('driver.py', base)).then(r => { if (!r.ok) throw Error('driver.py: HTTP ' + r.status); return r.text(); }),
+    fetch(new URL('compare.py' + version, base)).then(r => { if (!r.ok) throw Error('compare.py: HTTP ' + r.status); return r.text(); }),
+    fetch(new URL('driver.py' + version, base)).then(r => { if (!r.ok) throw Error('driver.py: HTTP ' + r.status); return r.text(); }),
   ]);
   py.FS.writeFile('/home/pyodide/compare.py', compare);
   py.FS.writeFile('/home/pyodide/driver.py', driver);

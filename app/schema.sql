@@ -204,6 +204,12 @@ CREATE TABLE IF NOT EXISTS exam_items (
   PRIMARY KEY (run_id, seq)
 );
 
+-- 只有从这份卷子提交的答案才参与本场计分。独立关联表保留旧提交与已交卷快照。
+CREATE TABLE IF NOT EXISTS exam_submissions (
+  submission_id INTEGER PRIMARY KEY REFERENCES submissions(id) ON DELETE CASCADE,
+  run_id        INTEGER NOT NULL REFERENCES exam_runs(id) ON DELETE CASCADE
+);
+
 -- AI 配置（可多套，一条 active）
 CREATE TABLE IF NOT EXISTS ai_config (
   id          INTEGER PRIMARY KEY,

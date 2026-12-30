@@ -4,12 +4,10 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { launchBrowser } from './ui_browser.mjs';
 
 const repo = process.cwd();
 const root = path.resolve(process.env.PTA_SITE_DIR || path.join(repo, 'docs'));
-const require = createRequire(path.join(repo, 'experiments/pyodide-judge/noop.js'));
-const puppeteer = require('puppeteer-core');
 
 const hits = [];
 const srv = http.createServer((req, res) => {
@@ -25,12 +23,9 @@ const srv = http.createServer((req, res) => {
     res.end(d);
   });
 });
-await new Promise(r => srv.listen(0, r));
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${srv.address().port}`;
-const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true, args: ['--no-sandbox'],
-});
+const browser = await launchBrowser();
 let fails = 0;
 const check = (name, ok, extra) => {
   console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  ← ' + (extra ?? '')));
@@ -59,7 +54,8 @@ try {
   const stat = await page.evaluate(() => ({
     n: PROBLEMS.length, split: BANK_SPLIT, hasStmt: !!PROBLEMS[0].statement_md,
   }));
-  check('轻索引里题目数正确（1524）', stat.n === 1524, stat.n);
+  const count = JSON.parse(fs.readFileSync(path.join(root, 'problems.json'), 'utf8')).items.length;
+  check('轻索引与完整题库题数相符（'+count+'）', count > 0 && stat.n === count, stat.n);
   check('识别为分片模式', stat.split === true);
   check('轻索引里**不带**题面（省流量）', stat.hasStmt === false);
 

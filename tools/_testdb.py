@@ -29,8 +29,7 @@
    子进程不会因为父进程 import 过什么而自动继承一个没写进 `os.environ` 的值。
    本模块在导入时就把 `PTA_DB` 写进了 `os.environ`，所以 `dict(os.environ)` 就够了。
 2. 只是**连接**已有服务的脚本（`e2e_ui` / `httptest`）：
-   不要设 `PTA_DB`（服务在别人手里），但要用 `guard_live_db()` 先问一句
-   `/api/health` 连的是哪个库，是真实库就大声警告。
+   先核对 /api/health 返回的数据库路径，仅向已确认的测试库写入。
 """
 from __future__ import annotations
 
@@ -81,20 +80,17 @@ def fresh_test_db() -> str:
 
 
 def guard_live_db(health: dict) -> str:
-    """看看对面服务连的是哪个库。返回一句人话提示。
-
-    给「连已有服务」的脚本用（`e2e_ui` / `httptest`）——
-    它们没法决定服务用哪个库，但至少要在日志里说清楚，
-    免得测试数据悄悄写进真实库又没人发现。
-    """
-    db = str((health or {}).get("db") or "")
-    name = Path(db.replace("\\", "/")).name if db else "?"
-    if name == "pta.db":
-        return ("⚠️⚠️ 注意：对面服务连的是**真实库** %s —— 这次测试会往里面写数据！\n"
-                "        下次请用测试库起服务：\n"
-                "            set PTA_DB=E:\\学习\\001\\pta\\data\\_bank_test.db\n"
-                "        或者直接跑 tools\\smoke_cloud.py（它自己起进程、自带隔离）" % db)
-    return "对面服务连的是 %s（不是真实库，安全）" % (db or "未知")
+    """在任何会写数据的 HTTP 测试前，确认服务使用了本次测试库。"""
+    reported = (health or {}).get("db")
+    if not (health or {}).get("ok") or not reported:
+        raise RuntimeError("无法确认服务使用的数据库，停止测试")
+    target = Path(reported).resolve()
+    expected = Path(os.environ.get("PTA_DB") or TEST_DB).resolve()
+    personal = ROOT / "data" / "pta.db"
+    if (target != expected or target.name != TEST_DB.name or not target.is_file()
+            or (personal.exists() and target.samefile(personal))):
+        raise RuntimeError(f"服务未连接到指定的 {TEST_DB.name}，停止测试")
+    return f"已核对测试库 {target}"
 
 
 # 导入即生效，但不覆盖调用方已经设好的 PTA_DB。

@@ -15,25 +15,35 @@
    浏览器自己的 HTTP 缓存（Pages 那个 max-age=600）会先答话，SW 拿到的还是旧版，
    结果「部署了但用户永远看不到新版」。这条是有过真实失败复现的，别删。
 
-   前置：
-       python tools/serve_docs.py 8802 docs          # ★ 不能用 python -m http.server
-       PTA_LOCAL=http://127.0.0.1:8802/ node tools/ui_test_sw_cache.mjs
-
-   ★ 为什么不能用 `python -m http.server`：它把 .mjs 当 text/plain，module worker
-     里的 import 会被浏览器拒绝，页面报「Python Worker 加载失败」。见 serve_docs.py。
+   node tools/ui_test_sw_cache.mjs
+   默认用临时端口在内存里切换 HTML 版本，不写发布文件。
+   显式传入 PTA_LOCAL 时仍支持外部测试服务，PTA_HTML 应指向该服务的临时副本。
    ============================================================================= */
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, readFile } from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { launchBrowser } from './ui_browser.mjs';
 
-const require = createRequire(path.join(process.cwd(), 'experiments/pyodide-judge/node_modules', 'noop.js'));
-const puppeteer = require('puppeteer-core');
+const HTML = path.resolve(process.env.PTA_HTML || 'docs/index.html');
+const root = path.dirname(HTML);
+let html = readFileSync(HTML, 'utf8');
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript',
+  '.css':'text/css', '.json':'application/json', '.wasm':'application/wasm' };
 
-const BASE = (process.env.PTA_LOCAL || 'http://127.0.0.1:8801/').replace(/\/*$/, '/');
-const HTML = process.env.PTA_HTML || 'docs/index.html';
-const PROFILE = mkdtempSync(join(tmpdir(), 'pta-sw-'));
+async function serve() {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const name = url.pathname === '/' ? '/index.html' : url.pathname;
+    const file = path.resolve(root, '.' + name);
+    if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.setHeader('Content-Type', mime[path.extname(name)] || 'application/octet-stream');
+    if (name === '/index.html') return res.end(html);
+    readFile(file, (err, body) => err ? res.writeHead(404).end() : res.end(body));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return server;
+}
 
 /* 拆出来的题：取 index.json 里记录的第一道，别写死 id（题库会变） */
 const idx = JSON.parse(readFileSync(path.join(path.dirname(HTML), 'bank/index.json'), 'utf8'));
@@ -42,27 +52,35 @@ const TOTAL = (idx.items || []).length;
 
 let fail = 0;
 const ok = (n, c, d = '') => { console.log(`  ${c ? '✓' : '✗'} ${n}${d ? '  — ' + d : ''}`); if (!c) fail++; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 
 if (!SPLIT_ID) {
   console.log('这份产物里没有拆分题（bank/cases/ 为空），先跑 export_static.py --with-cases');
   process.exit(2);
 }
 
-const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: 'new',
-  userDataDir: PROFILE,                     // 固定 profile → SW 与缓存跨页面复用
-  protocolTimeout: 900000,
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
-});
+const server = process.env.PTA_LOCAL ? null : await serve();
+const BASE = server ? 'http://127.0.0.1:' + server.address().port + '/' :
+  process.env.PTA_LOCAL.replace(/\/*$/, '/');
+let browser;
+try {
+  browser = await launchBrowser();
+  await checkCache();
+} finally {
+  server?.close();
+  if (browser) await browser.close();
+}
+console.log(fail ? '✗ 失败 ' + fail + ' 项' : '✓ 全部通过');
+process.exitCode = fail ? 1 : 0;
 
+async function checkCache() {
 /* ---------- 1. 首访：注册并接管 ---------- */
 console.log(`\n[1] 首次访问 ${BASE}`);
 let page = await browser.newPage();
 await page.goto(BASE + '#/set/cpp', { waitUntil: 'domcontentloaded', timeout: 300000 });
 await page.waitForSelector('.grpbox', { timeout: 300000 });
 
+await page.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 30000 });
 const reg = await page.evaluate(async () => {
   if (!('serviceWorker' in navigator)) return { supported: false };
   const r = await navigator.serviceWorker.getRegistration();
@@ -71,7 +89,6 @@ const reg = await page.evaluate(async () => {
 ok('浏览器支持 Service Worker', reg.supported);
 ok('sw.js 已注册并激活', !!reg.active, reg.scope || '');
 
-await page.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 30000 }).catch(() => {});
 ok('当前页已被 SW 接管', await page.evaluate(() => !!navigator.serviceWorker.controller));
 const firstMs = await page.evaluate(() => performance.now());
 await page.close();
@@ -85,14 +102,16 @@ page.on('response', r => {
   if (!u.startsWith(BASE)) return;
   let sw = false;
   try { sw = r.fromServiceWorker(); } catch {}
-  if (/index\.html$|\/bank\/index\.json$/.test(u)) viaSW.push({ f: u.replace(BASE, '') || 'index.html', sw });
+  const file = new URL(u).pathname.slice(new URL(BASE).pathname.length) || 'index.html';
+  if (file === 'index.html' || file === 'bank/index.json') viaSW.push({ f:file, sw });
 });
 
 const t0 = Date.now();
-await page.goto(BASE + '#/set/cpp', { waitUntil: 'domcontentloaded', timeout: 300000 });
+const navigation = await page.goto(BASE + '#/set/cpp', { waitUntil: 'domcontentloaded', timeout: 300000 });
 await page.waitForSelector('.grpbox', { timeout: 300000 });
 const ms = Date.now() - t0;
 ok('页面正常渲染', true, `就绪 ${ms} ms`);
+ok('index.html 由 SW 提供', navigation?.fromServiceWorker(), navigation?.url());
 const idxHit = viaSW.find(x => x.f.startsWith('bank/index.json'));
 ok('bank/index.json 由 SW 提供', !!(idxHit && idxHit.sw),
    viaSW.map(x => `${x.f}:${x.sw ? 'SW' : 'net'}`).join(' | ') || '（无请求记录）');
@@ -140,10 +159,10 @@ ok('#1 测试点直接来自科目包', p1.cases > 0, `${p1.cases} 个点`);
 /* ---------- 5. 不能被锁在旧版本 ---------- */
 console.log('\n[5] 改完 HTML 刷新，必须看到新版（SW 不能卡住更新）');
 const MARK = '<!-- sw-update-probe-' + Date.now() + ' -->';
-const orig = readFileSync(HTML, 'utf8');
+const orig = html;
 try {
-  writeFileSync(HTML, orig.replace('</body>', MARK + '\n</body>'), 'utf8');
-  await sleep(400);                       // 让文件 mtime 落地
+  html = orig.replace('</body>', MARK + '\n</body>');
+  if (!server) writeFileSync(HTML, html, 'utf8');
   const p2 = await browser.newPage();
   await p2.goto(BASE + '#/set/cpp', { waitUntil: 'domcontentloaded', timeout: 300000 });
   await p2.waitForSelector('.grpbox', { timeout: 300000 });
@@ -151,14 +170,11 @@ try {
   ok('刷新即拿到新版本', hit, hit ? '' : '★ 检查 networkFirst 里的 cache:"no-cache" 是否被去掉了');
   await p2.close();
 } finally {
-  writeFileSync(HTML, orig, 'utf8');
+  if (!server) writeFileSync(HTML, orig, 'utf8');
 }
 
 /* ---------- 6. 缓存桶 ---------- */
 console.log('\n[6] 缓存桶');
 const buckets = await page.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('pta-')));
 ok('有 pta-* 缓存桶', buckets.length > 0, buckets.join(', '));
-
-await browser.close();
-console.log(`\n${fail ? '✗ 失败 ' + fail + ' 项' : '✓ 全部通过'}`);
-process.exit(fail ? 1 : 0);
+}

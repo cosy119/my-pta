@@ -23,10 +23,12 @@
 ----
     python tools/check_bank_split.py                # 检查 docs/
     python tools/check_bank_split.py --dir data/tmp/dist
+    python tools/check_bank_split.py --published   # 与同一版整包逐题对账，不访问本机数据库
 """
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import sys
 from pathlib import Path
@@ -65,6 +67,7 @@ def _norm(cases) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description="校验题库分片产物")
     ap.add_argument("--dir", default=str(ROOT / "docs"), help="产物目录（默认 docs/）")
+    ap.add_argument("--published", action="store_true", help="对照已发布整包，允许本机数据库有不同的题号")
     args = ap.parse_args()
     out = Path(args.dir)
 
@@ -80,20 +83,38 @@ def main() -> int:
           % (idx.get("asset_version"), len(idx.get("items") or []),
              len(idx.get("cases_split") or [])))
 
-    # ---- 库（空库就跳过数据对账，CI 上没 seed 也不会红）----
-    db.init_db()
-    rows = db.query("""
-        SELECT t.* FROM testcases t
-        JOIN problems p ON p.id = t.problem_id
-        WHERE p.status='published' ORDER BY t.problem_id, t.ord
-    """)
-    if not rows:
-        print("题库是空的，跳过数据对账")
-        want = {}
-    else:
-        want = {}
+    # 发布题库与全新数据库的 ID 和选项顺序可能不同。先用同一版整包核验分片，
+    # CI 再通过 test_progress_p0 按题目和选项内容校验整包与新库。
+    rows = []
+    if not args.published:
+        db.init_db()
+        rows = db.query("""
+            SELECT t.* FROM testcases t
+            JOIN problems p ON p.id = t.problem_id
+            WHERE p.status='published' ORDER BY t.problem_id, t.ord
+        """)
+    want = {}
+    whole = {}
+    if rows:
         for r in rows:
             want.setdefault(r["problem_id"], []).append(r)
+    else:
+        data = json.loads((out / "problems.json").read_text(encoding="utf8"))
+        whole = {p["id"]: p for p in data["items"]}
+        check("整包、索引题号一一对应", bool(whole) and len(whole) == len(data["items"]) ==
+              len(idx["items"]) == idx["count"] and set(whole) == {p["id"] for p in idx["items"]})
+        check("轻索引题名、科目和标签匹配", all(
+            all(whole.get(p["id"], {}).get(k) == p.get(k) for k in ("title","subject","tags","question_type"))
+            for p in idx["items"]))
+        want = {pid: p["cases"] for pid, p in whole.items()}
+        check("整包测试点数量正确", sum(map(len, want.values())) == idx["total_testcases"] > 0)
+
+    if args.published and out.resolve() == (ROOT / "docs").resolve():
+        counts = Counter(p["subject"] for p in idx["items"])
+        listing = " / ".join(f"{name} {counts[key]}" for key, name in (
+            ("cpp", "C++ 基础"), ("linux", "Linux"), ("python", "Python"), ("ds", "数据结构")))
+        summary = f"四科目 {len(whole)} 道题（{listing}）· {idx['total_testcases']} 个测试点"
+        check("README 题量与发布索引一致", summary in (ROOT / "README.md").read_text(encoding="utf8"), summary)
 
     # ---- 产物侧拼回来 ----
     got: dict[int, list] = {}
@@ -101,7 +122,14 @@ def main() -> int:
     main_cases: dict[int, list] = {}
     for sub in idx.get("subjects") or []:
         part = json.loads((bank_dir / ("%s.json" % sub)).read_text(encoding="utf-8"))
+        if whole:
+            keys = ("title", "subject", "tags", "question_type", "choices", "statement_md", "samples")
+            check(f"{sub} 科目分片题面和选项匹配", all(
+                p["subject"] == sub and all(whole.get(p["id"], {}).get(k) == p.get(k) for k in keys)
+                for p in part["items"]))
         for p in part["items"]:
+            if p["id"] in got:
+                check("分片中题号唯一", False, str(p["id"]))
             main_cases[p["id"]] = p.get("cases") or []
             got[p["id"]] = p.get("cases") or []
     for pid in idx.get("cases_split") or []:

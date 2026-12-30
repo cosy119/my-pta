@@ -31,8 +31,9 @@ def list_kp(subject: str = "", user: dict = Depends(current_user)):
     subject = (subject or "").strip().lower()
     if subject and subject not in SUBJECTS:
         raise HTTPException(status_code=400, detail=f"未知科目「{subject}」")
-    items = kpmod.list_kp(subject, int(user.get("id") or 0))
-    ratio = kpmod.unmapped_ratio(subject)
+    uid = int(user.get("id") or 0)
+    items = kpmod.list_kp(subject, uid)
+    ratio = kpmod.unmapped_ratio(subject, uid)
     return {"items": items, "total": len(items), "coverage": ratio}
 
 

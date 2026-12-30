@@ -22,7 +22,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "Python运行环境"
         ],
         "choices": [
             "对",
@@ -58,7 +59,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "Python运行环境"
         ],
         "choices": [
             "对",
@@ -94,7 +96,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "Python运行环境"
         ],
         "choices": [
             "对",
@@ -130,7 +133,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "输入输出",
+            "类型转换"
         ],
         "choices": [
             "对",
@@ -166,7 +171,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "输入输出"
         ],
         "choices": [
             "对",
@@ -202,7 +208,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量名"
         ],
         "choices": [
             "对",
@@ -238,7 +245,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "语法易错"
         ],
         "choices": [
             "对",
@@ -274,7 +282,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量"
         ],
         "choices": [
             "对",
@@ -310,7 +319,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量"
         ],
         "choices": [
             "对",
@@ -346,7 +356,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型转换",
+            "split"
         ],
         "choices": [
             "对",
@@ -382,7 +394,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量",
+            "易错"
         ],
         "choices": [
             "对",
@@ -418,7 +432,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型转换",
+            "split"
         ],
         "choices": [
             "对",
@@ -454,7 +470,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "输入输出",
+            "类型转换"
         ],
         "choices": [
             "对",
@@ -490,7 +508,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型转换"
         ],
         "choices": [
             "对",
@@ -526,7 +545,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型转换"
         ],
         "choices": [
             "对",
@@ -562,7 +582,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "进制转换",
+            "类型转换"
         ],
         "choices": [
             "对",
@@ -599,7 +621,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "PTA",
             "实验一",
             "判断",
-            "实验三"
+            "实验三",
+            "字符串",
+            "类型"
         ],
         "choices": [
             "对",
@@ -635,7 +659,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型转换",
+            "split"
         ],
         "choices": [
             "对",
@@ -671,7 +697,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型转换"
         ],
         "choices": [
             "对",
@@ -707,7 +734,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量"
         ],
         "choices": [
             "对",
@@ -743,7 +771,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量"
         ],
         "choices": [
             "对",
@@ -779,7 +808,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "变量"
         ],
         "choices": [
             "对",
@@ -815,7 +845,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "类型"
         ],
         "choices": [
             "对",
@@ -851,7 +882,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "字符串",
+            "类型"
         ],
         "choices": [
             "对",
@@ -887,7 +920,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "运算符",
+            "易错"
         ],
         "choices": [
             "对",
@@ -923,7 +958,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "逻辑运算"
         ],
         "choices": [
             "对",
@@ -959,7 +995,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "列表",
+            "运算符"
         ],
         "choices": [
             "对",
@@ -995,7 +1033,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "运算符",
+            "易错"
         ],
         "choices": [
             "对",
@@ -1031,7 +1071,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "运算符优先级"
         ],
         "choices": [
             "对",
@@ -1067,7 +1108,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "运算符优先级"
         ],
         "choices": [
             "对",
@@ -1103,7 +1145,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "取余"
         ],
         "choices": [
             "对",
@@ -1139,7 +1182,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "运算符"
         ],
         "choices": [
             "对",
@@ -1175,7 +1219,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "运算符"
         ],
         "choices": [
             "对",
@@ -1211,7 +1256,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "逻辑运算"
         ],
         "choices": [
             "对",
@@ -1247,7 +1293,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "浮点"
         ],
         "choices": [
             "对",
@@ -1283,7 +1330,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "比较运算符"
         ],
         "choices": [
             "对",
@@ -1319,7 +1367,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "判断"
+            "判断",
+            "分支条件"
         ],
         "choices": [
             "对",
@@ -1355,7 +1404,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "Python运行环境"
         ],
         "choices": [
             ".python",
@@ -1393,7 +1443,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "Python运行环境"
         ],
         "choices": [
             "可移植性",
@@ -1431,7 +1482,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "对象"
         ],
         "choices": [
             "Java",
@@ -1469,7 +1521,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "Python运行环境"
         ],
         "choices": [
             "Python",
@@ -1507,7 +1560,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "输入输出"
         ],
         "choices": [
             "input()",
@@ -1545,7 +1599,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "输入输出"
         ],
         "choices": [
             "hello,world",
@@ -1583,7 +1638,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "Python运行环境"
         ],
         "choices": [
             "简单易学",
@@ -1621,7 +1677,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "Python运行环境"
         ],
         "choices": [
             "编译执行",
@@ -1659,7 +1716,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "语法易错"
         ],
         "choices": [
             "分号",
@@ -1697,7 +1755,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "语法易错"
         ],
         "choices": [
             "*",
@@ -1735,7 +1794,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "语法易错"
         ],
         "choices": [
             "Python单行注释用井号（ # ） 标识。",
@@ -1773,7 +1833,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "变量名"
         ],
         "choices": [
             "2you",
@@ -1811,7 +1872,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型"
         ],
         "choices": [
             "char",
@@ -1849,7 +1911,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型"
         ],
         "choices": [
             "<class‘complex’>",
@@ -1887,7 +1950,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型",
+            "算术"
         ],
         "choices": [
             "<class ‘int’>",
@@ -1925,7 +1990,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型"
         ],
         "choices": [
             "表示复数的语法是real + imag j",
@@ -1963,7 +2029,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "chr"
         ],
         "choices": [
             "65",
@@ -2001,7 +2068,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "字符串"
         ],
         "choices": [
             "字符即长度为1的字符串",
@@ -2039,7 +2107,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "变量"
         ],
         "choices": [
             "变量不必事先声明，直接可以赋值",
@@ -2077,7 +2146,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型"
         ],
         "choices": [
             "元组",
@@ -2115,7 +2185,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型转换"
         ],
         "choices": [
             "```\nint(x [,base])\n```",
@@ -2153,7 +2224,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "变量"
         ],
         "choices": [
             "```\ntype(e1)\n```",
@@ -2191,7 +2263,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "内置函数"
         ],
         "choices": [
             "id(x)",
@@ -2229,7 +2302,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型"
         ],
         "choices": [
             "type（）",
@@ -2267,7 +2341,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "进制转换"
         ],
         "choices": [
             "oct()",
@@ -2305,7 +2380,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "变量名"
         ],
         "choices": [
             "变量名必须以字母或下划线开头，但以下划线开头的变量在Python中有特殊含义；通常要做到见名知义。",
@@ -2343,7 +2419,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "字符串"
         ],
         "choices": [
             "`\\t  \\b`",
@@ -2381,7 +2458,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "格式化"
         ],
         "choices": [
             "print('{0:.3f}'.format(1/3))",
@@ -2419,7 +2497,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型",
+            "算术"
         ],
         "choices": [
             "int",
@@ -2457,7 +2537,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "比较运算符",
+            "分支条件"
         ],
         "choices": [
             "相等",
@@ -2495,7 +2577,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "类型",
+            "算术"
         ],
         "choices": [
             "<class ‘int’>",
@@ -2533,7 +2617,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "字符串",
+            "运算符"
         ],
         "choices": [
             "语法错误",
@@ -2571,7 +2657,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "字符串",
+            "运算符"
         ],
         "choices": [
             "`*****,12`",
@@ -2609,7 +2697,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "运算符"
         ],
         "choices": [
             "x = y = z = 1",
@@ -2647,7 +2736,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "运算符"
         ],
         "choices": [
             "print(10/4)将打印出：2",
@@ -2685,7 +2775,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "运算符"
         ],
         "choices": [
             "is",
@@ -2723,7 +2814,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "运算符"
         ],
         "choices": [
             "not in",
@@ -2761,7 +2853,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "比较运算符"
         ],
         "choices": [
             "True",
@@ -2799,7 +2892,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "位运算"
         ],
         "choices": [
             "<<",
@@ -2837,7 +2931,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "运算符"
         ],
         "choices": [
             "字符串",
@@ -2875,7 +2970,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "单选"
+            "单选",
+            "语法易错"
         ],
         "choices": [
             "Python 会忽略 pass 语句，就像忽略注释一样",
@@ -2913,7 +3009,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "Python运行环境"
         ],
         "choices": [
             "操作系统管理",
@@ -2951,7 +3048,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "输入输出"
         ],
         "choices": [
             "若字符串太长，分开两行编写，在首行末尾加续行符“\\\\\"来实现。",
@@ -2989,7 +3087,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "变量名"
         ],
         "choices": [
             "变量由数字、字母、下划线组成",
@@ -3027,7 +3126,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "类型"
         ],
         "choices": [
             "整型 int",
@@ -3065,7 +3165,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "类型"
         ],
         "choices": [
             "None",
@@ -3108,7 +3209,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "运算符"
         ],
         "choices": [
             "算术减法",
@@ -3146,7 +3248,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "运算符"
         ],
         "choices": [
             "+、－、*、/",
@@ -3184,7 +3287,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "多选"
+            "多选",
+            "逻辑运算"
         ],
         "choices": [
             "not",
@@ -3222,7 +3326,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "运算符优先级"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3255,7 +3360,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "运算符优先级"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3288,7 +3394,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "算术",
+            "浮点"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3321,7 +3429,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "算术"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3354,7 +3463,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "进制转换",
+            "类型转换"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3387,7 +3498,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "运算符"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3420,7 +3532,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "逻辑运算"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3453,7 +3566,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "逻辑运算"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3486,7 +3600,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "逻辑运算"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3519,7 +3634,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "逻辑运算"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3552,7 +3668,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "逻辑运算"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3585,7 +3702,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "运算符"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3618,7 +3736,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "运算符"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3651,7 +3770,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "填空"
+            "填空",
+            "逻辑运算"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -3684,7 +3804,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "判断"
+            "判断",
+            "分支条件"
         ],
         "choices": [
             "对",
@@ -3720,7 +3841,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "判断"
+            "判断",
+            "continue"
         ],
         "choices": [
             "对",
@@ -3756,7 +3878,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "判断"
+            "判断",
+            "循环"
         ],
         "choices": [
             "对",
@@ -3792,7 +3915,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "判断"
+            "判断",
+            "循环"
         ],
         "choices": [
             "对",
@@ -3828,7 +3952,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "判断"
+            "判断",
+            "循环"
         ],
         "choices": [
             "对",
@@ -3864,7 +3989,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "判断"
+            "判断",
+            "break"
         ],
         "choices": [
             "对",
@@ -3900,7 +4026,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "分支条件"
         ],
         "choices": [
             "错误",
@@ -3938,7 +4065,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "分支条件"
         ],
         "choices": [
             "elif",
@@ -3976,7 +4104,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "9",
@@ -4014,7 +4143,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "15",
@@ -4052,7 +4182,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "```\nfor i in range(10,0):\n    total+=i\n```",
@@ -4090,7 +4221,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "不是素数",
@@ -4128,7 +4260,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "只有 for 才有 else 语句。",
@@ -4166,7 +4299,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "0",
@@ -4204,7 +4338,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "循环"
         ],
         "choices": [
             "输出一次 4。",
@@ -4242,7 +4377,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "单选"
+            "单选",
+            "break"
         ],
         "choices": [
             "PYTHON",
@@ -4281,7 +4417,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "PTA",
             "实验二",
             "填空",
-            "实验四"
+            "实验四",
+            "嵌套列表",
+            "易错"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -4314,7 +4452,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "填空"
+            "填空",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -4347,7 +4486,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "填空"
+            "填空",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -4380,7 +4520,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "填空"
+            "填空",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -4413,7 +4554,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "填空"
+            "填空",
+            "嵌套列表",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -4446,7 +4589,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "填空"
+            "填空",
+            "嵌套列表",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -4479,7 +4624,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "格式化"
         ],
         "choices": [
             "对",
@@ -4515,7 +4661,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "字符串"
         ],
         "choices": [
             "对",
@@ -4551,7 +4698,10 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "字符串",
+            "元组",
+            "列表"
         ],
         "choices": [
             "对",
@@ -4587,7 +4737,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "join"
         ],
         "choices": [
             "对",
@@ -4623,7 +4774,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "格式化"
         ],
         "choices": [
             "对",
@@ -4659,7 +4811,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "格式化"
         ],
         "choices": [
             "对",
@@ -4695,7 +4848,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "字符串"
         ],
         "choices": [
             "对",
@@ -4731,7 +4885,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "replace"
         ],
         "choices": [
             "对",
@@ -4767,7 +4922,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "join"
         ],
         "choices": [
             "对",
@@ -4803,7 +4959,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "join"
         ],
         "choices": [
             "对",
@@ -4839,7 +4996,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "判断"
+            "判断",
+            "字符串"
         ],
         "choices": [
             "对",
@@ -4875,7 +5033,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串"
         ],
         "choices": [
             "`\\`",
@@ -4913,7 +5072,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "join"
         ],
         "choices": [
             "语句print(''.join('a','b')) 将打印出：ab",
@@ -4951,7 +5111,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "find"
         ],
         "choices": [
             "-1",
@@ -4989,7 +5150,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串内置方法"
         ],
         "choices": [
             "-1",
@@ -5027,7 +5189,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串"
         ],
         "choices": [
             "1111",
@@ -5065,7 +5228,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串"
         ],
         "choices": [
             "```\ns1.__add__(s2)\n```",
@@ -5103,7 +5267,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "切片"
         ],
         "choices": [
             "str1[-6:-1]",
@@ -5141,7 +5306,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "切片"
         ],
         "choices": [
             "`Hello SDUT!`",
@@ -5179,7 +5345,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串",
+            "运算符"
         ],
         "choices": [
             "+",
@@ -5217,7 +5385,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串内置方法"
         ],
         "choices": [
             "split",
@@ -5255,7 +5424,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串内置方法"
         ],
         "choices": [
             "转换为大写字符串",
@@ -5293,7 +5463,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "单选"
+            "单选",
+            "字符串内置方法"
         ],
         "choices": [
             "转换为大写字符串",
@@ -5331,7 +5502,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "多选"
+            "多选",
+            "字符串"
         ],
         "choices": [
             "字符应该视为长度为1的字符串",
@@ -5369,7 +5541,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "多选"
+            "多选",
+            "格式化"
         ],
         "choices": [
             "`print('%010d' % (var))`",
@@ -5407,7 +5580,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "多选"
+            "多选",
+            "格式化"
         ],
         "choices": [
             "```\nprint (\"我叫%s,今年%d岁!\" % ('小明', 10))\n```",
@@ -5445,7 +5619,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "多选"
+            "多选",
+            "字符串内置方法",
+            "模块"
         ],
         "choices": [
             "`print(var.strip('abcdf'))`",
@@ -5483,7 +5659,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "字符串",
+            "运算符"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5516,7 +5694,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "format"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5549,7 +5728,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "format"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5582,7 +5762,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "find"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5615,7 +5796,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "find"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5648,7 +5830,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "字符串内置方法"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5681,7 +5864,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "字符串内置方法"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5714,7 +5898,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "填空"
+            "填空",
+            "字符串内置方法"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -5747,7 +5932,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -5783,7 +5969,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "字符串"
         ],
         "choices": [
             "对",
@@ -5819,7 +6007,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -5855,7 +6045,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -5891,7 +6083,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -5927,7 +6121,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -5963,7 +6159,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -5999,7 +6197,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -6035,7 +6235,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -6071,7 +6273,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -6107,7 +6311,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "排序"
         ],
         "choices": [
             "对",
@@ -6143,7 +6349,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "join",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6179,7 +6387,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6215,7 +6424,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6251,7 +6461,10 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "遍历",
+            "易错"
         ],
         "choices": [
             "对",
@@ -6287,7 +6500,10 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "遍历",
+            "易错"
         ],
         "choices": [
             "对",
@@ -6323,7 +6539,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "嵌套列表",
+            "易错"
         ],
         "choices": [
             "对",
@@ -6359,7 +6577,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -6395,7 +6615,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6431,7 +6652,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "元组"
         ],
         "choices": [
             "对",
@@ -6467,7 +6689,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6503,7 +6726,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6539,7 +6763,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表"
         ],
         "choices": [
             "对",
@@ -6575,7 +6800,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "列表",
+            "切片"
         ],
         "choices": [
             "对",
@@ -6611,7 +6838,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "嵌套列表"
         ],
         "choices": [
             "对",
@@ -6647,7 +6875,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "集合"
         ],
         "choices": [
             "对",
@@ -6683,7 +6912,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "集合"
         ],
         "choices": [
             "对",
@@ -6719,7 +6949,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "集合"
         ],
         "choices": [
             "对",
@@ -6755,7 +6986,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "集合"
         ],
         "choices": [
             "对",
@@ -6791,7 +7023,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -6827,7 +7060,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -6863,7 +7097,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -6899,7 +7134,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -6935,7 +7171,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "集合"
         ],
         "choices": [
             "对",
@@ -6971,7 +7208,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -7007,7 +7245,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "集合"
         ],
         "choices": [
             "对",
@@ -7043,7 +7282,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -7079,7 +7319,10 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "类型转换",
+            "列表",
+            "字典"
         ],
         "choices": [
             "对",
@@ -7115,7 +7358,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "判断"
+            "判断",
+            "字典"
         ],
         "choices": [
             "对",
@@ -7151,7 +7395,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "元组"
         ],
         "choices": [
             "1",
@@ -7189,7 +7434,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "`['a', 'b', 'c', 'd']`",
@@ -7227,7 +7473,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "`[0,11, 12, 13, 14, 15, 4, 3, 2,1]`",
@@ -7265,7 +7512,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "lst.add(5)",
@@ -7303,7 +7551,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "迭代",
+            "map"
         ],
         "choices": [
             "惰性",
@@ -7341,7 +7591,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "map",
+            "列表"
         ],
         "choices": [
             "[1,2,3]",
@@ -7379,7 +7631,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "排序",
+            "sorted"
         ],
         "choices": [
             "map（）",
@@ -7417,7 +7671,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "del x",
@@ -7455,7 +7710,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "list()",
@@ -7493,7 +7749,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "length()",
@@ -7531,7 +7788,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表",
+            "边界"
         ],
         "choices": [
             "types[-1]",
@@ -7569,7 +7828,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "```\n[1, 2, 3, 4, 5, 6]\n[1, 2, 3, 4, [5, 6], 5, 6]\n```",
@@ -7607,7 +7867,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "元组"
         ],
         "choices": [
             "（-1）",
@@ -7645,7 +7906,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "元组"
         ],
         "choices": [
             "引号",
@@ -7683,7 +7945,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "元组"
         ],
         "choices": [
             "append()",
@@ -7721,7 +7984,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "元组"
         ],
         "choices": [
             "(1)",
@@ -7759,7 +8023,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "置顶指定元素",
@@ -7797,7 +8062,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "x[1:-1] 会出现语法错误",
@@ -7835,7 +8101,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表"
         ],
         "choices": [
             "在（1）处执行结果不正确。",
@@ -7874,7 +8141,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表",
+            "切片"
         ],
         "choices": [
             "list1[0:-1]",
@@ -7912,7 +8181,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "list(\"123\")",
@@ -7950,7 +8220,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "set()",
@@ -7988,7 +8259,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "s1的大小小于s2的大小",
@@ -8026,7 +8298,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "len(s)",
@@ -8064,7 +8337,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "列表",
+            "字典"
         ],
         "choices": [
             "集合",
@@ -8102,7 +8377,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "```\n'name':'KKKK'\n'age': 65\n```",
@@ -8140,7 +8416,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "remove",
@@ -8178,7 +8455,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "&",
@@ -8216,7 +8494,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "size()",
@@ -8254,7 +8533,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "键",
@@ -8292,7 +8572,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "key()",
@@ -8330,7 +8611,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "值可以是任意类型的python对象",
@@ -8368,7 +8650,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "值集合",
@@ -8406,7 +8689,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "列表",
@@ -8444,7 +8728,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "有序可变序列",
@@ -8482,7 +8767,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "集合"
         ],
         "choices": [
             "s.add('ef')",
@@ -8520,7 +8806,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "单选"
+            "单选",
+            "字典"
         ],
         "choices": [
             "字典可以为空",
@@ -8558,7 +8845,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "多选"
+            "多选",
+            "列表",
+            "切片"
         ],
         "choices": [
             "增加元素",
@@ -8596,7 +8885,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "多选"
+            "多选",
+            "列表"
         ],
         "choices": [
             "元组",
@@ -8634,7 +8924,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "多选"
+            "多选",
+            "列表"
         ],
         "choices": [
             "x+=y或者x=x+y",
@@ -8672,7 +8963,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "多选"
+            "多选",
+            "列表"
         ],
         "choices": [
             "x=['p','y','t','h','o','n']",
@@ -8711,7 +9003,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "多选"
+            "多选",
+            "集合",
+            "位运算"
         ],
         "choices": [
             "交集",
@@ -8749,7 +9043,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "列表"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8782,7 +9077,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "列表",
+            "切片"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8815,7 +9112,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "列表",
+            "变量"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8848,7 +9147,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "解包"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8881,7 +9181,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "元组"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8914,7 +9215,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "解包"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8947,7 +9249,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "嵌套列表",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -8980,7 +9284,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "嵌套列表",
+            "循环"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -9013,7 +9319,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "字典"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -9046,7 +9353,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "字典",
+            "split"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -9079,7 +9388,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "填空"
+            "填空",
+            "字典"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -9112,7 +9422,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "函数"
         ],
         "choices": [
             "对",
@@ -9148,7 +9459,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "函数"
         ],
         "choices": [
             "对",
@@ -9184,7 +9496,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "返回值"
         ],
         "choices": [
             "对",
@@ -9220,7 +9533,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "返回值"
         ],
         "choices": [
             "对",
@@ -9256,7 +9570,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "函数"
         ],
         "choices": [
             "对",
@@ -9292,7 +9607,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "迭代",
+            "map"
         ],
         "choices": [
             "对",
@@ -9328,7 +9645,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "作用域"
         ],
         "choices": [
             "对",
@@ -9364,7 +9682,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "作用域"
         ],
         "choices": [
             "对",
@@ -9400,7 +9719,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "作用域"
         ],
         "choices": [
             "对",
@@ -9436,7 +9756,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "闭包"
         ],
         "choices": [
             "对",
@@ -9472,7 +9793,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "作用域"
         ],
         "choices": [
             "对",
@@ -9508,7 +9830,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "lambda"
         ],
         "choices": [
             "对",
@@ -9544,7 +9867,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "random"
         ],
         "choices": [
             "对",
@@ -9580,7 +9904,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "判断"
+            "判断",
+            "模块"
         ],
         "choices": [
             "对",
@@ -9616,7 +9941,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "函数"
         ],
         "choices": [
             "必须存在形参",
@@ -9654,7 +9980,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "局部变量屏蔽全局变量",
@@ -9692,7 +10019,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "模块"
         ],
         "choices": [
             "tri(area)",
@@ -9730,7 +10058,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "函数"
         ],
         "choices": [
             "int",
@@ -9768,7 +10097,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "参数"
         ],
         "choices": [
             "6",
@@ -9806,7 +10136,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "参数"
         ],
         "choices": [
             "6",
@@ -9844,7 +10175,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "1",
@@ -9882,7 +10214,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "1 1",
@@ -9920,7 +10253,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "闭包"
         ],
         "choices": [
             "31",
@@ -9958,7 +10292,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "函数",
+            "装饰器"
         ],
         "choices": [
             "5 25",
@@ -9996,7 +10332,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "lambda",
+            "闭包"
         ],
         "choices": [
             "0",
@@ -10034,7 +10372,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "参数"
         ],
         "choices": [
             "1 22 333 4444",
@@ -10072,7 +10411,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "参数"
         ],
         "choices": [
             "fun(1,2,3)",
@@ -10110,7 +10450,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "参数"
         ],
         "choices": [
             "不需要声明",
@@ -10148,7 +10489,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "filter"
         ],
         "choices": [
             "[0,1,2,3,4,5,6,7,8,9]",
@@ -10186,7 +10528,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "zip"
         ],
         "choices": [
             "[('a', 1), ('b', 2), ('c', 3), ('d', 4)]",
@@ -10224,7 +10567,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "map"
         ],
         "choices": [
             "Lambda",
@@ -10262,7 +10606,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "globals()",
@@ -10300,7 +10645,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "递归"
         ],
         "choices": [
             "1",
@@ -10338,7 +10684,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "函数"
         ],
         "choices": [
             "函数是一段可重用的语句块",
@@ -10376,7 +10723,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "返回值"
         ],
         "choices": [
             "0",
@@ -10414,7 +10762,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "*args"
         ],
         "choices": [
             "列表",
@@ -10452,7 +10801,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "**kwargs"
         ],
         "choices": [
             "列表",
@@ -10490,7 +10840,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "默认参数"
         ],
         "choices": [
             "上面",
@@ -10528,7 +10879,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "lambda"
         ],
         "choices": [
             "lambda 只是一个表达式，能封装有限的逻辑进去。函数体比 def形式定义的函数 简单很多。",
@@ -10566,7 +10918,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "lambda"
         ],
         "choices": [
             "[1, 3, 6]",
@@ -10604,7 +10957,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "程序报错",
@@ -10642,7 +10996,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "程序报错",
@@ -10680,7 +11035,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "作用域"
         ],
         "choices": [
             "3 5 3",
@@ -10718,7 +11074,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "*args"
         ],
         "choices": [
             "Hello Runoob,Hello Google",
@@ -10756,7 +11113,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "lambda"
         ],
         "choices": [
             "3 12",
@@ -10794,7 +11152,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "函数"
         ],
         "choices": [
             "`Python`",
@@ -10832,7 +11191,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "单选"
+            "单选",
+            "math"
         ],
         "choices": [
             "`print(math.pi)`",
@@ -10870,7 +11230,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "参数"
         ],
         "choices": [
             "位置参数",
@@ -10908,7 +11269,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "参数"
         ],
         "choices": [
             "para=1",
@@ -10946,7 +11308,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "返回值"
         ],
         "choices": [
             "没有return语句",
@@ -10984,7 +11347,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "模块"
         ],
         "choices": [
             "numpy",
@@ -11022,7 +11386,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "math"
         ],
         "choices": [
             "```\nimport math\nprint(sin(3.14))\n```",
@@ -11060,7 +11425,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "math"
         ],
         "choices": [
             "fabs()",
@@ -11098,7 +11464,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "多选"
+            "多选",
+            "模块"
         ],
         "choices": [
             "在本模块中它的值是：`__main__`",
@@ -11136,7 +11503,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "作用域"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11169,7 +11537,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "函数",
+            "列表"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11202,7 +11572,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "作用域"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11235,7 +11606,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "作用域"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11268,7 +11640,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "参数"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11301,7 +11674,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "lambda",
+            "排序"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11334,7 +11709,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "函数"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11367,7 +11743,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "lambda"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11400,7 +11777,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "函数",
+            "math"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11433,7 +11812,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "冒泡"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11466,7 +11846,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "选择排序"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11499,7 +11880,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "递归",
+            "回溯"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11532,7 +11915,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "动态规划"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11565,7 +11949,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "递归",
+            "插入排序"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11598,7 +11984,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "迭代",
+            "函数"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11631,7 +12019,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "函数",
+            "装饰器"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11664,7 +12054,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "填空"
+            "填空",
+            "random"
         ],
         "choices": [],
         "source_section": "期末速成复习",
@@ -11697,7 +12088,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "构造"
         ],
         "choices": [
             "对",
@@ -11733,7 +12125,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "属性"
         ],
         "choices": [
             "对",
@@ -11769,7 +12162,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "构造"
         ],
         "choices": [
             "对",
@@ -11805,7 +12199,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "属性"
         ],
         "choices": [
             "对",
@@ -11841,7 +12236,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "封装"
         ],
         "choices": [
             "对",
@@ -11877,7 +12273,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "封装"
         ],
         "choices": [
             "对",
@@ -11913,7 +12310,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "继承"
         ],
         "choices": [
             "对",
@@ -11949,7 +12347,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "封装"
         ],
         "choices": [
             "对",
@@ -11985,7 +12384,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "继承"
         ],
         "choices": [
             "对",
@@ -12021,7 +12421,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "对象"
         ],
         "choices": [
             "对",
@@ -12057,7 +12458,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "方法"
         ],
         "choices": [
             "对",
@@ -12093,7 +12495,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "封装"
         ],
         "choices": [
             "对",
@@ -12129,7 +12532,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "方法"
         ],
         "choices": [
             "对",
@@ -12165,7 +12569,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "方法"
         ],
         "choices": [
             "对",
@@ -12201,7 +12606,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "方法"
         ],
         "choices": [
             "对",
@@ -12237,7 +12643,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "方法"
         ],
         "choices": [
             "对",
@@ -12273,7 +12680,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "属性"
         ],
         "choices": [
             "对",
@@ -12309,7 +12717,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "判断"
+            "判断",
+            "方法"
         ],
         "choices": [
             "对",
@@ -12345,7 +12754,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类"
         ],
         "choices": [
             "def",
@@ -12383,7 +12793,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "count = 101 times = 0",
@@ -12421,7 +12833,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "0 0",
@@ -12459,7 +12873,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "```\nB's new() invoked\nA's init() invoked\n```",
@@ -12497,7 +12913,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "1",
@@ -12535,7 +12953,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类"
         ],
         "choices": [
             "if",
@@ -12573,7 +12992,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "构造"
         ],
         "choices": [
             "`__new__()`",
@@ -12611,7 +13031,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "方法"
         ],
         "choices": [
             "3",
@@ -12649,7 +13070,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "属性"
         ],
         "choices": [
             "x",
@@ -12687,7 +13109,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "封装"
         ],
         "choices": [
             "虚函数",
@@ -12725,7 +13148,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "对象"
         ],
         "choices": [
             "继承",
@@ -12763,7 +13187,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "程序有错误，因为x是私有的，不能在类之外访问。",
@@ -12801,7 +13227,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "程序有错误，因为y是私有的，不能在类之外进行直接访问。",
@@ -12839,7 +13267,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "单选"
+            "单选",
+            "类",
+            "对象"
         ],
         "choices": [
             "程序有错误，因为y是私有的，不能在类之外访问。",
@@ -12877,7 +13307,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "多选"
+            "多选",
+            "类",
+            "对象"
         ],
         "choices": [
             "程序有错误，因为类A中没有构造方法。",
@@ -12915,7 +13347,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "多选"
+            "多选",
+            "构造"
         ],
         "choices": [
             "`__new__`是一个静态方法，而`__init__`是一个实例方法",
@@ -12953,7 +13386,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "判断"
+            "判断",
+            "异常处理"
         ],
         "choices": [
             "对",
@@ -12989,7 +13423,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "判断"
+            "判断",
+            "异常处理"
         ],
         "choices": [
             "对",
@@ -13025,7 +13460,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "判断"
+            "判断",
+            "异常类型"
         ],
         "choices": [
             "对",
@@ -13061,7 +13497,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "单选"
+            "单选",
+            "异常类型"
         ],
         "choices": [
             "BaseException",
@@ -13099,7 +13536,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "单选"
+            "单选",
+            "异常类型"
         ],
         "choices": [
             "ZeroDivisionError",
@@ -13137,7 +13575,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "单选"
+            "单选",
+            "异常处理"
         ],
         "choices": [
             "try-except",
@@ -13175,7 +13614,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "单选"
+            "单选",
+            "异常处理"
         ],
         "choices": [
             "父类在先，子类在后",
@@ -13213,7 +13653,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "单选"
+            "单选",
+            "raise"
         ],
         "choices": [
             "捕获异常",
@@ -13251,7 +13692,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "多选"
+            "多选",
+            "异常处理"
         ],
         "choices": [
             "异常处理结构也不是万能的 ,处理异常的代码也有引发异常的可能。",
@@ -13289,7 +13731,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "整除",
+            "取余"
         ],
         "source_section": "期末速成复习",
         "statement_md": "小瑜是个爱吃糖果的馋鬼，天天嚷着要爸爸买糖果，可是爸爸很忙，哪有时间啊，于是就让小瑜自己去了。\n\n糖果3角钱一块，爸爸给小瑜n元钱，请你告诉小瑜最多能买几块糖，还剩几角钱？",
@@ -13359,7 +13803,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "算术",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给出三个整数，请你设计一个程序，求出这三个数的和、乘积和平均数。",
@@ -13422,7 +13868,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "upper"
         ],
         "source_section": "期末速成复习",
         "statement_md": "从键盘上输入一个小写字母，然后将小写字母装换成大写字母输出！",
@@ -13478,7 +13925,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "算术",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个华氏温度，输出摄氏温度，其转换公式为：C=5(F-32)/9。",
@@ -13548,7 +13997,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "类",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "```\n设计一个类Complex，用于封装对复数的下列操作：\n成员变量：实部real，虚部image，均为整数变量；\n构造方法：无参构造方法、有参构造方法（参数2个）\n成员方法：含两个复数的加、减、乘操作。\n    复数相加举例： （1+2i）+（3+4i）= 4 + 6i\n    复数相减举例： （1+2i）－（3+4i）= －2 － 2i\n    复数相乘举例： （1+2i）*（3+4i）= －5 + 10i\n要求：对复数进行连环算术运算。\n\n```\n**提示：**如果用PYTHON语言实现，不必设计Complex类，可以使用内置的复数数据类型，完成复数的算术运算。",
@@ -13611,7 +14062,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "算术",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "根据输入的半径值，计算球的体积。\n\n提示：PI=3.1415926。",
@@ -13681,7 +14134,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "算术",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "新的一学期开始，HH同学在学校认识了很多的同学，但是他却不知道自己本班男生和女生的比例是多少。对于学过编程的你一定简单极了吧。你能帮他算出男生女生的百分比吗？",
@@ -13765,7 +14220,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "大整数",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "E_star由于在上次考试中取得了很好的成绩他开始骄傲起来，此时von看不下去了，于是他把E_star叫来说，最近一道A+B编程题目不会，想让E_star来帮他解答，E_star二话没说结一口答应了，等到von把题目发给E_star的时候他傻眼了。这下，知道骄傲的后果了吧。\n\nJAVA语言实现提示：可使用JDK标准API中的类：java.math.BigInteger。",
@@ -13828,7 +14285,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "循环",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "计算序列 1 + 1/3 + 1/5 + ... 的前N项近似和。\n\nPython提示：用math模块的ceil函数。\nceil函数帮助信息：Return the ceiling of x as an Integral. This is the smallest integer >= x.\n\nceil函数使用举例：\n```\nimport math\nprint(math.ceil(12.23))     #输出：13\n```",
@@ -13898,7 +14357,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验一",
-            "编程"
+            "编程",
+            "循环",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "对两个正整数m和n（m≤n）编写程序，计算序列近似和。近似和定义为小于序列和的最大整数。\n\n\n\n\n **Python实现提示：**用math模块的floor函数。floor函数帮助信息：Return the floor of x as an Integral. This is the largest integer <= x.\n \n**floor函数使用举例：**\n```\nimport math\nprint(math.floor(12.43))    #输出：12\n```\n\n> **配图说明（原题图片未能抓取）**：原题配图给出计算公式：S = Σ(i=m..n) (i² + 1/i)。输出 S 向下取整的结果（不超过 S 的最大整数）。",
@@ -13968,7 +14429,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "分支条件"
         ],
         "source_section": "期末速成复习",
         "statement_md": "X是一个喜欢数学的小孩，现在刚刚学了坐标系。象限划分示意图如下：\n\n\n\n\n他想知道点(X,Y)在第几象限内。输入数据保证点不在坐标轴及原点上。\n\n> **配图说明（原题图片未能抓取）**：原题配图为平面直角坐标系的象限划分：第一象限 x>0,y>0；第二象限 x<0,y>0；第三象限 x<0,y<0；第四象限 x>0,y<0。",
@@ -14031,7 +14493,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "分支条件"
         ],
         "source_section": "期末速成复习",
         "statement_md": "许多社区都有“雷达”标志，告诉司机他们的速度是多少，希望他们能够慢下来。\n你将根据输入的最高限速和司机实际开车速度（单位：km/h），通过计算是否超速的情况，输出一个“雷达”标志的信息。\n\n\n\n提示：要输出的信息，建议从题目中复制，确保精确匹配。\n\n\n**郑重地提醒各位小伙伴们：在道路上驾驶机动车一定要遵守交通规则，注意交通安全！道路千万条，安全第一条！！！**\n\n> **配图说明（原题图片未能抓取）**：原题配图为超速罚款表：未超速（speed ≤ limit）不罚款；超速 1~20 km/h 罚 100；超速 21~30 km/h 罚 270；超速 31 km/h 及以上罚 500。",
@@ -14115,7 +14578,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "分支条件"
         ],
         "source_section": "期末速成复习",
         "statement_md": "某运输公司对用户计算运费。路程（S）越远，每公里运费越低。标准如下：\n\n\n\n其中，基本运输费用为：每吨每公里1元。\n\n现请你帮助该运输公司设计计费程序，计算运输费用。\n\n> **配图说明（原题图片未能抓取）**：原题配图为里程折扣表：S<250 无折扣；250≤S<500 折扣 2%；500≤S<1000 折扣 5%；1000≤S<2000 折扣 8%；2000≤S<3000 折扣 10%；S≥3000 折扣 15%。运费 = 载重 × 里程 × 1（元/吨·公里）× 折扣，结果四舍五入到整数元。",
@@ -14206,7 +14670,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "分支条件"
         ],
         "source_section": "期末速成复习",
         "statement_md": "为了提倡居民节约用电，某省电力公司执行“阶梯电价”，安装一户一表的居民用户电价分为两个“阶梯”：\n\n月用电量50千瓦时（含50千瓦时）以内的，电价为0.53元/千瓦时；\n\n超过50千瓦时的，超出部分的用电量，电价上调 `X` 元/千瓦时。\n\n请编写程序计算电费。",
@@ -14297,7 +14762,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "分支条件"
         ],
         "source_section": "期末速成复习",
         "statement_md": "为鼓励居民节约用水，自来水公司采取按用水量阶梯式计价的办法，居民应交水费y（元）与月用水量x（吨）相关，请编写程序实现水费的计算。\n\n（1）当x不超过15吨时，y=4x/3；\n\n（2）超过后，y=2.5x−17.5。",
@@ -14381,7 +14847,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "接收一个正整数N，然后打印输出：N个等式，形如：i(1->N)*N=i*N 格式的数据。",
@@ -14451,7 +14919,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "用公式求π的近似值：\n\n\n当求和项小于误差时，求和结束。\n\n> **配图说明（原题图片未能抓取）**：原题配图给出公式：π ≈ √(6 × Σ(1/i²))，i 从 1 开始逐项累加；当求和项 1/i² 小于输入的误差时停止累加。",
@@ -14521,7 +14991,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "自然常数e可以用级数1+1/1!+1/2!+⋯+1/n!来近似计算。ei代表前i项求和。输入误差范围error，当\n，则表示e的近似值满足误差范围。\n\n> **配图说明（原题图片未能抓取）**：原题配图给出停止条件：加入项 1/n! 后，若该项小于输入的误差 error 则停止；e 从 1 开始依次加入 1/1!、1/2!、……，输出保留 6 位小数。",
@@ -14584,7 +15056,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "输入输出",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "你的任务是计算 a + b.",
@@ -14633,7 +15107,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "输入输出",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "你的任务是计算a + b。",
@@ -14682,7 +15158,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "输入输出",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "你的任务是计算一些整数的和。",
@@ -14738,7 +15216,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "输入输出",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "你的任务是计算一些整数的和。",
@@ -14787,7 +15267,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "九九乘法表是数学学习的基础，今天我们就来看看乘法表的相关问题。《九九乘法歌诀》，又常称为“小九九”,如下图所示。你的任务是写一个程序，对于给定的一个正整数 n ，输出“九九乘法表”的前 n 行。例如，输入 n 为 9，你的程序的输出将为下图：\n\n> **配图说明（原题图片未能抓取）**：原题配图为九九乘法表样式：第 i 行依次输出 j=1..i 的式子，每个式子按 `%d*%d=%-2d` 格式化（积不足 2 位右侧补空格），同一行相邻两式之间再加一个空格；每组数据输出完后额外输出一个空行。",
@@ -14850,7 +15332,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "math"
         ],
         "source_section": "期末速成复习",
         "statement_md": "飞飞特别喜欢平方数，可是他数学并不好，你能帮他计算n与m之间所有平方数之和吗？\n\n提示：若一个整数的开方还是整数，它就是平方数。例如：4、9、16、25是平方数。",
@@ -14899,7 +15383,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "编写程序，计算交错序列 1-2/3+3/5-4/7+5/9-6/11+... 的前N项之和。",
@@ -14969,7 +15455,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个非负数和正整数n，3<=n<=10，生成一张输入数的乘方表，并输出。",
@@ -15039,7 +15527,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "水仙花数是指一个N位正整数（N≥3），它的每个位上的数字的N次幂之和等于它本身。 例如：153=1×1×1+5×5×5+3×3×3。\n\n请计算所有N位水仙花数。",
@@ -15088,7 +15578,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "取余"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给定2个正整数，求它们的最大公约数和最小公倍数，并输出。",
@@ -15151,7 +15643,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "循环",
+            "解包"
         ],
         "source_section": "期末速成复习",
         "statement_md": "斐波那契数，亦称之为斐波那契数列，指的是这样一个数列：1、1、2、3、5、8、13、21、……，这个数列从第3项开始，每一项都等于前两项之和。求大于输入数的最小斐波那契数。",
@@ -15214,7 +15708,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验二",
-            "编程"
+            "编程",
+            "冒泡",
+            "排序"
         ],
         "source_section": "期末速成复习",
         "statement_md": "听说过冒泡排序么？一种很暴力的排序方法。今天我们不希望你用它来排序，而是希望你能算出从小到大冒泡排序的过程中一共进行了多少次数据交换。",
@@ -15270,7 +15766,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "字符串",
+            "排序"
         ],
         "source_section": "期末速成复习",
         "statement_md": "一行内输入N个字符串，按字典序从小到大进行排序后输出。",
@@ -15340,7 +15838,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "排序",
+            "chr"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入3个不同整数,这3个整数分别对应3个字母的ASCII码值，把这3个字母按它的ASCII码值从小到大输出。",
@@ -15403,7 +15903,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "回文",
+            "切片"
         ],
         "source_section": "期末速成复习",
         "statement_md": "回文就是字符串中心对称，从左向右读和从右向左读的内容是一样的。 \n\n输入一个字符串，判断该字符串是否为回文，只考虑数字和字母字符，字母的大小写没有区别。",
@@ -15473,7 +15975,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "字符串过滤",
+            "lower"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个字符串 str，和要删除字符 c，将字符串 str 中出现的所有字符 c （不区分大小写）删除。\n\n提示：去掉输入的字符串或字符两端的空格。",
@@ -15550,7 +16054,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "切片"
         ],
         "source_section": "期末速成复习",
         "statement_md": "读入一个正整数，（介于0与9223372036854775807之间）（前后可能有空白字符—空格或者Tab字符），位数不限，然后输出按位逆序的数字。\n\n注意：当输入的数字含有结尾的0时，输出不应带有前导的0。比如输入700，输出7。",
@@ -15634,7 +16139,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "rfind",
+            "字符串"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入字符串，排序后输出最大字符及该字符在原字符串中的索引。\n\n相同字符的索引取最大值。",
@@ -15711,7 +16218,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "字符串",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "有n(1<n<=10)个字符串，计算最长的字符串的长度。\n\n注意：前导空格不计算在内！",
@@ -15774,7 +16283,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "二进制",
+            "count"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个非负整数，求它变成二进制后1和0的个数。\n\n（PYTHON实现提示：用bin函数）。",
@@ -15851,7 +16362,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "二进制",
+            "格式化"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入两个整数，大小在`[0,63]`之间。求它们的和，对二进制形式展示数据。\n\n二进制用8位表示。",
@@ -15914,7 +16427,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "异或",
+            "二进制"
         ],
         "source_section": "期末速成复习",
         "statement_md": "两个整数间的汉明距离指的是这两个数对应二进制位不同的位置的数目。\n\n输入两个整数x,y, 0<=x,y<=$$2^{31}$$ 。输出x,y的汉明距离。",
@@ -15984,7 +16499,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "进制转换"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一行字符串，去掉非16进制字符，将它转换成16、10、8、2进制数，输出。",
@@ -16054,7 +16570,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验三",
-            "编程"
+            "编程",
+            "十六进制",
+            "count"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个十进制正整数，转换成16进制数。\n\n再输入一个数：(0,1,2,3,4,5,6,7,8,9,a,b,c,d,e,f）,统计这个数出现的次数。",
@@ -16131,7 +16649,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字符串",
+            "排序"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入N个字符后，按各字符的ASCII码从小到大的顺序输出这N个字符。",
@@ -16187,7 +16707,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "列表",
+            "切片"
         ],
         "source_section": "期末速成复习",
         "statement_md": "一行输入N个整数，按逆序输出数值。",
@@ -16250,7 +16772,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "列表",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "中小学生每个学期都要体检，量身高，因为身高可以反映孩子的生长状况。\n\n现在，一个班的身高已经量好了，请输出其中超过平均身高的那些学生的身高。",
@@ -16306,7 +16830,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字符串",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "对于给定的正整数N，求它的位数及其各位数字之和。\n\n(用Python实现提示：把整数转换成字符串，列表，用sum和len函数)",
@@ -16369,7 +16895,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字符",
+            "码点算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "编写程序，将输入字符串中的大写英文字母按以下对应规则替换，其他字符不变。\n\n(Python实现提示：转换表用元组实现）\n```\n原字母   对应字母\n    A        Z\n    B        Y\n\tC        X\n\tD        W\n   ...       ...\n\tX        C\n\tY        B\n\tZ        A\n```",
@@ -16439,7 +16967,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字符串",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个字符串，再输入两个字符，求这两个字符在字符串中的索引。",
@@ -16495,7 +17025,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "集合",
+            "lower"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个字符串，把最左边的10个不重复的英文字母（不区分大小写）挑选出来进行输出\n\n如没有10个英文字母，显示信息“not found”。",
@@ -16572,7 +17104,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字符串",
+            "排序"
         ],
         "source_section": "期末速成复习",
         "statement_md": "如果一个字符串是另一个字符串的重新排列组合，那么这两个字符串互为变位词。\n\n比如，\"heart\" 与 \"earth\" 互为变位词，\"Mary\" 与 \"arMy\" 也互为变位词。“Hello world\"与“worldHello\"不是变位词。",
@@ -16656,7 +17190,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "模拟",
+            "列表"
         ],
         "source_section": "期末速成复习",
         "statement_md": "一群猴子要选新猴王。新猴王的选择方法是：\n\n让N只候选猴子围成一圈，从某位置起顺序编号为1~N号。从第1号开始报数，每轮从1报到3，凡报到3的猴子即退出圈子，接着又从紧邻的下一只猴子开始同样的报数。如此不断循环，最后剩下的一只猴子就选为猴王。\n\n请问是原来第几号猴子当选猴王？",
@@ -16733,7 +17269,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "集合"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给定两行输入，每行代表一组元素。求两组中非公共的元素。",
@@ -16796,7 +17333,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "嵌套列表",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "求一个`3*3`矩阵每行、每列及对角线和的最大值。",
@@ -16866,7 +17405,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "循环",
+            "字符"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给定行数，输出指定行数的字母组成的图形。",
@@ -16922,7 +17463,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "嵌套列表",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "**背景介绍**：\n\n北宋人贾宪约1050年首先使用“贾宪三角”进行高次开方运算。\n南宋数学家杨辉在《详解九章算法》（1261年）记载并保存了“贾宪三角”，故称杨辉三角。杨辉三角是中国数学史上的一个伟大成就。\n杨辉三角，是中国古代数学的杰出研究成果之一，它把二项式系数图形化，把组合数内在的一些代数性质直观地从图形中体现出来，是一种离散型的数与形的结合。\n\n中国南宋数学家杨辉1261年所著的《详解九章算法》一书中出现。在欧洲，帕斯卡（1623----1662）在1654年发现这一规律，所以这个表又叫做帕斯卡三角形。帕斯卡的发现比杨辉要迟393年，比贾宪迟600年。\n\n**杨辉三角数字的特点为：**\n\n（1）在三角形的首列和对角线上，数值均为1；\n\n（2）其余数据为：每个数字等于上一行的左右两个数字之和，第n+1行的第i个数等于第n行的第i-1个数和第i个数之和，用公式表示为： C(n+1,i)=C(n,i)+C(n,i-1)。\n\n图示为：\n\n\n\n**杨辉三角的应用**：(a+b)的n次方，展开式中的各项系数依次对应杨辉三角的第(n+1)行中的每一项。\n\n> **配图说明（原题图片未能抓取）**：原题配图为杨辉三角示意图及行首空格提示：第 i 行（从 0 计）前有 2×(n-1-i) 个空格，每个数字占 4 个字符、左对齐（不足 4 位右侧补空格）。",
@@ -16992,7 +17535,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "列表",
+            "集合"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个列表，去掉列表中重复的数字，按原来次序输出！",
@@ -17069,7 +17614,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "排序",
+            "列表"
         ],
         "source_section": "期末速成复习",
         "statement_md": "期末考试结束了，童鞋们的成绩也出来的了，可是为了排名次可忙坏了老师，因为学生太多了。这时，老师把这个任务交给了你，希望你能帮老师完成。作为IT人，你当然不能用笨笨的人工方法了，编程解决才是好办法。\n共有三门课，语文、数学和英语，要求根据学生的各科成绩计算出其总成绩，并根据总成绩从高到低排序.",
@@ -17125,7 +17672,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "嵌套列表",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "从键盘输入一个m(2<=m<=6)*n(2<=n<=6)阶的矩阵，编程输出它的转置矩阵。",
@@ -17181,7 +17730,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "嵌套列表",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入矩阵的行数，再依次输入矩阵的每行元素，判断该矩阵是否为对称矩阵，若矩阵对称输出“yes”，不对称输出“no”。",
@@ -17237,7 +17788,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字符串",
+            "模拟"
         ],
         "source_section": "期末速成复习",
         "statement_md": "一个合法的身份证号码由17位地区、日期编号和顺序编号加1位校验码组成。校验码的计算规则如下：\n\n首先对前17位数字加权求和，权重分配为：\n`{7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2}`；然后将计算的和对11取模得到值Z；最后按照以下关系对应Z值与校验码M的值：\n```\nZ：0 1 2 3 4 5 6 7 8 9 10\nM：1 0 X 9 8 7 6 5 4 3 2\n```\n现在给定一些身份证号码，请你验证校验码的有效性，并输出有问题的号码。\n\n验证身份证合法性的规则：（1）前17位是否全为数字；（2）最后1位校验码计算准确。",
@@ -17307,7 +17860,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "集合",
+            "字符串"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入字符串A、字符串B，求在字符串A、字符串B中相同的字符个数。",
@@ -17377,7 +17932,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "集合"
         ],
         "source_section": "期末速成复习",
         "statement_md": "利用集合分析活动投票情况。\n\n第一小队有五名队员，序号是1,2,3,4,5; 第二小队也有五名队员，序号6,7,8,9,10。\n\n输入一个得票队员的编号的字符串，求第一、二小队没有得票的队员。在一行中输入得票的队员的序列号，用逗号隔开。",
@@ -17426,7 +17982,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "count",
+            "字符串"
         ],
         "source_section": "期末速成复习",
         "statement_md": "统计并输出某给定字符在给定字符串中出现的次数。",
@@ -17489,7 +18047,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字典",
+            "lambda"
         ],
         "source_section": "期末速成复习",
         "statement_md": "根据输入信息进行四则运算（用字典实现）。\n\n（与c语言的switch语句相比较。）",
@@ -17573,7 +18133,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字典",
+            "排序"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给定公司N名员工的工龄，按工龄增序输出每个工龄段有多少员工。",
@@ -17629,7 +18191,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字典"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入用字符串表示两个字典，输出合并后的字典。字典的键用一个字母或数字表示。\n\n注意：1和‘1’是不同的关键字！",
@@ -17699,7 +18262,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "集合"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给定2 个集合S和T，试设计一个判定S和T是否相等的蒙特卡罗算法。\n\n设计一个拉斯维加斯算法，对于给定的集合S和T，判定其是否相等。",
@@ -17762,7 +18326,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "字典"
         ],
         "source_section": "期末速成复习",
         "statement_md": "请定义具有red, orange, yellow, green, blue, violet六种颜色的变量color。\n\n根据输入的颜色名称，输出以下六种植物花朵的颜色：\nRose(red), Poppies(orange), Sunflower(yellow), Grass(green), Bluebells(blue), Violets(violet)。\n\n如果输入的颜色名称不在变量color中，例如，输入：`purple`，请输出：I don't know about the color `purple`.",
@@ -17825,7 +18390,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验四",
-            "编程"
+            "编程",
+            "列表",
+            "key"
         ],
         "source_section": "期末速成复习",
         "statement_md": "众数是指在一组数据中，出现次数最多的数。例如：1, 1, 3 中出现次数最多的数为 1，则众数为 1。\n\n给定一组数，你能求出众数吗？",
@@ -17888,7 +18455,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "程序填空"
+            "程序填空",
+            "函数",
+            "filter"
         ],
         "source_section": "期末速成复习",
         "statement_md": "**题目要求：**\n```\n飞飞特别喜欢平方数，可是他数学并不好，你能帮他计算n与m之间所有平方数之和吗？\n提示：若一个整数的开方还是整数，它就是平方数。例如：4、9、16、25是平方数。\n```\n输入：\n```\n第一行 T 代表数据的组数。\n接下来有 T 行，每行两个整数n,m (0 <= n, m <= 100000000), n、m数值大小不确定。\n```\n输出：\n```\n对于每行输入，输出一个整数，代表所求区间内平方数之和。\n```\n样例输入：\n```\n3\n1 4\n3 10\n17 20\n```\n样例输出：\n```\n5\n13\n0\n```\n\n**程序代码：**\n```python3\nimport math\n#定义函数fun，拥有参数x，判断x是否为平方数。\n\n\nn=int(input())        #获得键盘输入的需要处理的数据行数\nfor i in range(n):    #循环共执行n次\n    a,b=(int,input().split())    #获得键盘输入的2个整数\n    if a>b:                        #若第一个数a（起点） 比第二个数b（终点）大，则交换顺序，保证起点小于终点数值\n        a,b=b,a\n    f1=(fun,range(a,b+1))     #调用fun函数，将其应用到[a,b]区间，得到过滤后的平方数集合对象\n    lst=(f1)         #将平方数集合对象变成list对象lst\n    print((lst))   #对lst集合求和，并打印\n\n```\n\n> **说明**：本题在 PTA 原为「程序填空题」，这里收编为完整编程题——请读懂原题代码与注释，补全空缺后提交一份**完整可运行**的 Python 程序（从标准输入读取数据、向标准输出打印结果）。",
@@ -17937,7 +18506,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "程序填空"
+            "程序填空",
+            "filter",
+            "lambda"
         ],
         "source_section": "期末速成复习",
         "statement_md": "**题目要求：**\n```\n飞飞特别喜欢平方数，可是他数学并不好，你能帮他计算n与m之间所有平方数之和吗？\n提示：若一个整数的开方还是整数，它就是平方数。例如：4、9、16、25是平方数。\n```\n输入：\n```\n第一行 T 代表数据的组数。\n接下来有 T 行，每行两个整数n,m (0 <= n, m <= 100000000), n、m数值大小不确定。\n```\n输出：\n```\n对于每行输入，输出一个整数，代表所求区间内平方数之和。\n```\n\n样例输入：\n```\n3\n1 4\n3 10\n17 20\n```\n样例输出：\n```\n5\n13\n0\n```\n**程序代码：**\n\n```python3\nimport math         #导入数学模块\nn=int(input())       #获得键盘输入的需要处理的数据行数\nfor i in range(n):   #循环共执行n次\n    a,b=map(,input().split())   #获得键盘输入的2个整数\n    if a>b:            #若第一个数a（起点） 比第二个数b（终点）大，则交换顺序，保证起点小于终点数值\n        a,b=b,a\n    f1=filter(,)   #定义匿名函数，将其应用到[a,b]区间，得到过滤后的平方数集合对象\n    print((f1)    #对集合对象进行求和，并打印\n\n```\n\n> **说明**：本题在 PTA 原为「程序填空题」，这里收编为完整编程题——请读懂原题代码与注释，补全空缺后提交一份**完整可运行**的 Python 程序（从标准输入读取数据、向标准输出打印结果）。",
@@ -17986,7 +18557,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "程序填空"
+            "程序填空",
+            "函数",
+            "filter"
         ],
         "source_section": "期末速成复习",
         "statement_md": "**题目要求：**\n输入n个数字，求出所有奇数的和并输出。\n\n输入格式:\n```\n多组输入。\n每组输入数据有若干个数，每个数字的绝对值不会超过100.\n```\n\n输出格式:\n```\n对于每组输入，输出所求得的奇数之和。\n```\n\n输入样例:\n```\n1 2 3\n1 2 3 4 5\n```\n输出样例:\n```\n4\n9\n```\n**程序代码：**\n```\n#定义函数fun，返回x是否为奇数\n\n\nwhile True:\n    try:\n        m=(int,input().split())  #获取从键盘得到的整数集合m\n        f1=(fun,m)   #将定义的函数fun，应用到整数集合m的每一个数值之后，得到奇数集合对象f1\n        print((f1))    #对奇数集合对象f1的数值求和，并输出\n    except:\n        break\n```\n\n> **说明**：本题在 PTA 原为「程序填空题」，这里收编为完整编程题——请读懂原题代码与注释，补全空缺后提交一份**完整可运行**的 Python 程序（从标准输入读取数据、向标准输出打印结果）。",
@@ -18049,7 +18622,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "程序填空"
+            "程序填空",
+            "filter",
+            "lambda"
         ],
         "source_section": "期末速成复习",
         "statement_md": "**题目要求：** \n```\n输入n个数字，求出所有奇数的和并输出。\n```\n\n输入格式:\n```\n多组输入。\n每组输入数据有若干个数，每个数字的绝对值不会超过100.\n```\n输出格式:\n```\n对于每组输入，输出所求得的奇数之和。\n```\n\n输入样例:\n```\n1 2 3\n1 2 3 4 5\n```\n输出样例:\n```\n4\n9\n```\n**程序代码：**\n```python3\nwhile True:\n    try:\n        m=(int,input().split())      #获取从键盘得到的整数集合m\n        f1=filter(  ,  )   #定义匿名函数，应用到整数集合中，得到奇数集合对象f1\n        print((f1))        #对奇数集合对象f1的数值求和，并输出\n    except:\n        break\n\n```\n\n> **说明**：本题在 PTA 原为「程序填空题」，这里收编为完整编程题——请读懂原题代码与注释，补全空缺后提交一份**完整可运行**的 Python 程序（从标准输入读取数据、向标准输出打印结果）。",
@@ -18112,7 +18687,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "函数题"
+            "函数题",
+            "函数",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "给定两个均不超过9的正整数a和n，要求：编写函数fn(a,n)， 求a+aa+aaa++⋯+aa⋯aa(n个a）之和，fn须返回的是数列之和。\n\n### 函数接口定义：\n```python3\ndef fn(a,n):\n    \n```\n\n其中， a 和 n 都是传入的参数。 a 的值在`[1, 9]`范围；n 是`[1, 9]`区间内的个位数。函数返回数列之和。\n\n### 裁判测试程序样例：\n```Python3\n\n/* 请在这里填写答案 */\n\na,b=input().split()\ns=fn(int(a),int(b))\nprint(s)\n\n```\n\n### 输入样例：\n\n在这里给出一组输入。例如：\n\n```in\n2 3\n```\n\n### 输出样例：\n\n在这里给出相应的输出。例如：\n\n```out\n246\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。",
@@ -18175,7 +18752,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "函数题"
+            "函数题",
+            "函数",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "设计函数，求指定范围内的素数之和。\n\n函数1：prime(p), 用户传入参数`p`，若它为素数时返回True，否则返回False. \n\n函数2：PrimeSum(m,n)，返回区间`[m, n]`内所有素数的和(其 中，1<=m<n）。\n\n### 函数接口定义：\n\n```\nprime(p)，返回True表示p是素数，返回False表示p不是素数；\nPrimeSum(m,n)，函数返回素数之和。\n```\n\n### 裁判测试程序样例：\n\n```\n\n/* 请在这里填写答案 */\n\nm,n=input().split()\nm=int(m)\nn=int(n)\nprint(PrimeSum(m,n))\n\n```\n\n### 输入样例：\n\n```in\n1 10\n```\n\n### 输出样例：\n\n```out\n17\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。",
@@ -18245,7 +18824,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "函数题"
+            "函数题",
+            "函数",
+            "count"
         ],
         "source_section": "期末速成复习",
         "statement_md": "设计函数，统计数字字符在某数字中出现的个数。\n\n### 函数接口定义：\n\n```c++\nCountDigit(number,digit )\n\n```\n\n其中，number是整数，digit为`[1, 9]`区间内的整数数值；返回number中digit出现的次数。\n\n### 裁判测试程序样例：\n\n```\n/* 请在这里填写答案 */\n\nnumber,digit=input().split()\nnumber=int(number)\ndigit=int(digit)\ncount=CountDigit(number,digit )\nprint(\"Number of digit {} in {}:{}\".format(digit, number, count))\n\n```\n\n### 输入样例：\n\n在这里给出一组输入。例如：\n\n```in\n-21252 2\n```\n\n### 输出样例：\n\n```out\nNumber of digit 2 in -21252: 3\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。\n\n> **判题提示**：PTA 题面「输出样例」写成 `Number of digit 2 in -21252: 3`（冒号后多了一个空格），但裁判程序 `print(\"Number of digit {} in {}:{}\".format(...))` 实际输出是 `Number of digit 2 in -21252:3`（冒号后无空格）。本平台以裁判程序的实际输出为准，请按 `...:-21252:3` 的格式输出。",
@@ -18315,7 +18896,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "函数题"
+            "函数题",
+            "函数",
+            "循环"
         ],
         "source_section": "期末速成复习",
         "statement_md": "设计函数实现：计算第n项Fibonacci数列数值，并求出两正整数a和b所组成的闭区间`[a,b]`（0<a<b≤100000）之间的所有Fibonacci数的数目。 \n\nFibonacci数列，任一项数字是前两项的和（最开始两项均定义为1）的数列,` fib(0)=fib(1)=1`。\n\n\n### 函数接口定义：\n```\nfib(n)       #函数1\nfibs(a, b)  #函数2\n\n```\nfib(n)：返回第n项Fibonacci数；\n\nfibs(a, b)：返回 `[a, b] `中的所有Fibonacci数组成的列表。\n\nn、a、b均为正整数。\n### 裁判测试程序样例：\n```\n\n/* 请在这里填写答案 */\n\n\nn,a,b=input().split()\nn=int(n)\na=int(a)\nb=int(b)\nfb=fib(n)\nprint(\"fib({0}) = {1}\".format(n,fb))\nfiblist=fibs(a, b)\nprint(len(fiblist))\n```\n\n### 输入样例：\n\n在这里给出一组输入。例如：\n\n```in\n6 20 100\n```\n\n### 输出样例：\n\n在这里给出相应的输出。例如：\n\n```out\nfib(6) = 13\n4\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。",
@@ -18385,7 +18968,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "函数题"
+            "函数题",
+            "函数",
+            "split"
         ],
         "source_section": "期末速成复习",
         "statement_md": "缩写词是由一个短语中每个单词的第一个字母组成，均为大写。\n\n例如，CPU是短语“central processing unit”的缩写。\n\n### 函数接口定义：\n```\nacronym(phrase);\n```\n参数：phrase是字符串短语，函数返回：短语的缩写词。\n\n### 裁判测试程序样例：\n```\n/* 请在这里填写答案 */\n\nphrase=input()\nprint(acronym(phrase))\n```\n\n### 输入样例：\n\n```in\ncentral  processing  unit\n```\n\n### 输出样例：\n\n```out\nCPU\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。",
@@ -18448,7 +19033,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "函数题"
+            "函数题",
+            "函数",
+            "嵌套列表"
         ],
         "source_section": "期末速成复习",
         "statement_md": "Avg是一个求平均值的函数。它的参数是嵌套列表，求每个元素的平均值。每个元素是列表，至少有1个值。\n### 函数接口定义：\n```\n Avg(lst)\n```\n\n lst是一个二维嵌套列表，该函数返回值是每个元素的平均值组成的列表。\n\n### 裁判测试程序样例：\n```\n\n/* 请在这里填写答案 */\n\nlst=eval(input())\nresult=Avg(lst)\nfor value in result:\n    print(\"{:.1f}\".format(value),end=\" \")\n\t\t\n```\n\n### 输入样例：\n\n\n```in\n[[95,92,80],[66,75,40],[89,72,100,91]]\n```\n\n### 输出样例：\n\n\n```out\n89.0 60.3 88.0\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。",
@@ -18511,7 +19098,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "itertools",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入整数n（3<=n<=7），编写程序输出1,2,...,n整数的全排列，按从小到大的顺序输出。\n\n提示：求全排列的过程定义为一个函数，输入参数为包含n个元素的列表，返回值为包含全排列的列表。",
@@ -18560,7 +19149,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "递归",
+            "嵌套列表"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个嵌套列表，嵌套层次不限，根据层次，求列表元素的加权和。\n\n`第一层每个元素 的值为：元素值*1，第二层每个元素的值为：元素值*2，第三层每个元素的值为：元素值*3， ...,以此类推！`",
@@ -18630,7 +19221,10 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "递归",
+            "迭代",
+            "元组"
         ],
         "source_section": "期末速成复习",
         "statement_md": "求列表中数字和，列表中嵌套层次不限。",
@@ -18693,7 +19287,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "模拟",
+            "列表"
         ],
         "source_section": "期末速成复习",
         "statement_md": "“一对一学习互助小组”是中小学中常见的学习组织方式，老师把学习成绩靠前的学生跟学习成绩靠后的学生排在一组。\n\n请你编写程序帮助老师完成这个分配工作，即：在得到全班学生的排名后，在当前尚未分组的学生中，将名次最靠前的学生与名次最靠后的异性学生分为一组。",
@@ -18756,7 +19352,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "递归",
+            "嵌套列表"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个嵌套列表，再输入层数，求该层的元素个数。",
@@ -18826,7 +19424,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "类",
+            "算术"
         ],
         "source_section": "期末速成复习",
         "statement_md": "定义类Fraction，在其中定义属性:numerator和denominator，分别表示分子和分母。\n\n然定再定义两个分数的加、减、乘、除运算的方法。\n\n在主类中输入2个分数，计算它们的四则运算结果。\n\n**提示：**若用Python语言来实现，不必自行创建类，可直接使用 fractions模块处理分数的表示与运算。",
@@ -18889,7 +19489,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验五",
-            "编程"
+            "编程",
+            "算术",
+            "math"
         ],
         "source_section": "期末速成复习",
         "statement_md": "编写一个程序，实现两个分数的加减法。",
@@ -18952,7 +19554,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "编程"
+            "编程",
+            "类",
+            "对象"
         ],
         "source_section": "期末速成复习",
         "statement_md": "```\n给出平面直角坐标系中的一点，并顺序给出n个向量，求该点根据给定的n个向量位移后的位置。\n设计点类Point，内含：\n（1）整型属性x和y，表示点的横坐标和纵坐标；\n（2）带参构造方法，便于使用初始值构造该类对象；\n（3）点移动的方法move(x1,y1)，其 中x1和y1表示移动的向量，该方法返回移动后的新的点对象；\n（4）展示点对象的字符串方法toString()，以“(横坐标,纵坐标）”的形式。\n```",
@@ -19015,7 +19619,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "编程"
+            "编程",
+            "列表",
+            "遍历"
         ],
         "source_section": "期末速成复习",
         "statement_md": "众所周知，一年一度的女汉子大赛又来啦。由于最近女汉子比较流行，所以参加女汉子比赛的人数变得很多很多。所以赛事组找来了你，让你写一个程序找出谁是最强的女汉子。\n\n大家都知道，越是不漂亮的女生就越容易成为女汉子（漂亮的怎么会成为汉子？）,而越是力量大的女生也越成为女汉子（毕竟女汉子还是比较有力量的）。\n\n所以，就给女汉子两个属性，一个是漂亮值x，一个是力量值y。当然x的值越大，就代表这个女生就越漂亮。现在想让你求出来最不漂亮的女生有多少个，她们的力量和是多少。",
@@ -19078,7 +19684,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "编程"
+            "编程",
+            "继承"
         ],
         "source_section": "期末速成复习",
         "statement_md": "计算如下立体图形的表面积和体积。\n\n\n\n从图中观察，可抽取长方体和四棱锥两种立体图形的共同属性到父类Rect中：长度：l  宽度：h  高度：z。\n\n编程要求：\n\n（1）在父类Rect中，定义求底面周长的方法length( )和底面积的方法area( )。\n\n（2）定义父类Rect的子类立方体类Cubic，计算立方体的表面积和体积。其中表面积area( )重写父类的方法。\n\n（3）定义父类Rect的子类四棱锥类Pyramid，计算四棱锥的表面积和体积。其中表面积area( )重写父类的方法。\n\n（4）在主程序中，输入立体图形的长(l)、宽(h)、高(z)数据，分别输出长方体的表面积、体积、四棱锥的表面积和体积。\n\n提示：\n\n（1）四棱锥体积公式：V=$$\\frac{1}{3} $$Sh，S——底面积 h——高\n\n（2）在Java中，利用Math.sqrt(a)方法可以求得a的平方根（方法的参数及返回结果均为double数据类型）\n\n（3）在Python中，利用math模块的sqrt(a)方法，求得a的平方根。\n\n> **配图说明（原题图片未能抓取）**：原题配图为长方体与四棱锥示意图。四棱锥：底面积 S=l×h，高 z；底边 l 对应的两个侧面三角形斜高为 √(z²+(h/2)²)，底边 h 对应的两个斜高为 √(z²+(l/2)²)；表面积 = l×h + l×√(z²+(h/2)²) + h×√(z²+(l/2)²)，体积 = l×h×z/3。长方体：表面积 = 2(lh+lz+hz)，体积 = l×h×z。",
@@ -19141,7 +19748,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "编程"
+            "编程",
+            "多态"
         ],
         "source_section": "期末速成复习",
         "statement_md": "定义接口或类 Shape，定义求周长的方法length()。\n\n定义如下类，实现接口Shape或父类Shape的方法。\n\n（1）三角形类Triangle （2）长方形类Rectangle （3）圆形类Circle等。\n\n定义测试类ShapeTest，用Shape接口（或类）定义变量shape，用其指向不同类形的对象，输出各种图形的周长。并为其他的Shape接口实现类提供良好的扩展性。\n\n提示： 计算圆周长时PI取3.14。",
@@ -19204,7 +19812,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "编程"
+            "编程",
+            "类",
+            "对象"
         ],
         "source_section": "期末速成复习",
         "statement_md": "设计一个长方形类Rect，计算长方形的周长与面积。\n\n成员变量：整型、私有的数据成员length(长)、width(宽)；\n\n构造方法如下：\n\n（1）Rect(int length) —— 1个整数表示正方形的边长\n\n（2）Rect(int length, int width)——2个整数分别表示长方形长和宽\n\n成员方法：包含求面积和周长。（可适当添加其他方法）\n\n要求：编写主函数，对Rect类进行测试，输出每个长方形的长、宽、周长和面积。",
@@ -19260,7 +19870,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验六",
-            "编程"
+            "编程",
+            "继承",
+            "多态"
         ],
         "source_section": "期末速成复习",
         "statement_md": "各位面向对象的小伙伴们，在学习了面向对象的核心概念——类的封装、继承、多态之后，答答租车系统开始营运了。\n\n请你充分利用面向对象思想，为公司解决智能租车问题，根据客户选定的车型和租车天数，来计算租车费用，最大载客人数，最大载载重量。\n\n公司现有三种车型（客车、皮卡车、货车），每种车都有名称和租金的属性；其中：客车只能载人，货车只能载货，皮卡车是客货两用车，即可以载人，也可以载货。\n\n下面是答答租车公司的可用车型、容量及价目表：\n\n\n\n要求：根据客户输入的所租车型的序号及天数，计算所能乘载的总人数、货物总数量及租车费用总金额。\n\n> **配图说明（原题图片未能抓取）**：原题配图为租车价目表（编号：车型，座位/载重，日租金）：1 客车A 5座 800；2 客车B 5座 400；3 客车C 5座 800；4 客车D 51座 1300；5 客车E 55座 1500；6 皮卡F 5座 0.45吨 500；7 皮卡G 5座 2.0吨 450；8 货车H 3.0吨 200；9 货车I 25.0吨 1500；10 货车J 35.0吨 2000。",
@@ -19323,7 +19935,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "函数题"
+            "函数题",
+            "函数",
+            "异常处理"
         ],
         "source_section": "期末速成复习",
         "statement_md": "本题要求实现一个函数，判断参数是否是质数，是的话返回True，否则返回False\n\n注意：函数中要有异常处理，如果参数不是整数，返回False\n\n### 函数接口定义：\n```python\ndef isPrime(num)\n```\n\n### 裁判测试程序样例：\n```python\n\n/* 请在这里填写答案 */\nnum=input()\nif isPrime(num):\n    print('yes')\nelse:\n    print('no')\n\n```\n\n### 输入样例1：\n```in\nab\n```\n\n### 输出样例1：\n```out\nno\n```\n### 输入样例2：\n```in\n1.1\n```\n\n### 输出样例2：\n```out\nno\n```\n### 输入样例3：\n```in\n11\n```\n\n### 输出样例3：\n```out\nyes\n```\n\n> **说明**：本题在 PTA 原为「函数题」，这里收编为完整编程题——请按题目要求实现函数并补充主程序，提交一份**完整可运行**的 Python 程序（读取标准输入、输出与样例一致；不必照搬原裁判程序的写法）。",
@@ -19414,7 +20028,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "编程"
+            "编程",
+            "异常处理"
         ],
         "source_section": "期末速成复习",
         "statement_md": "本题目要求读入1个整数A，然后输出20/A的值，保留两位小数；如果输入不正确，则输出相应的异常信息。",
@@ -19498,7 +20113,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "编程"
+            "编程",
+            "异常处理"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一组数据，求平均值。要求：\n- 数据正确，正确计算。\n- 数据有错误，能异常处理，输出错误信息，不进行计算。",
@@ -19575,7 +20191,9 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "编程"
+            "编程",
+            "异常处理",
+            "字符串"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一行字符串及下标，能取出相应字符。程序能对不合法数据做相应异常处理。",
@@ -19659,7 +20277,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "编程"
+            "编程",
+            "异常处理"
         ],
         "source_section": "期末速成复习",
         "statement_md": "输入一个表达式字符串，计算其结果",
@@ -19729,7 +20348,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "编程"
+            "编程",
+            "异常处理"
         ],
         "source_section": "期末速成复习",
         "statement_md": "小明在帮老师处理数据，这些数据的第一行是n，代表有n行整数成绩需要统计。  \n数据没有错误，则计算平均值(保留2位小数)并输出。  \n数据有错误，直接停止处理，并且不进行计算。\n\n**注：**该程序可以适当处理小错误，比如对于有些数据如果左右包含空格，先去掉  \n空格再行处理。",
@@ -19813,7 +20433,8 @@ PY_FINAL_PROBLEMS: list[dict] = [
             "期末速成复习",
             "PTA",
             "实验八",
-            "编程"
+            "编程",
+            "异常处理"
         ],
         "source_section": "期末速成复习",
         "statement_md": "小明在帮老师处理数据，这些数据的第一行是n，代表有n行整数成绩需要统计。  \n接着连续输入n个成绩，如果中途输入错误（`非整数`）提示'Error! Reinput',  \n并输出错误的数据。然后重新输入，直到输入n个正确的成绩才退出。如果整个  \n输入过程中没有错误数据，提示'All OK'。最后输出所有学生的平均值，保留两  \n位小 \n数。  \n\n**注：**该程序可以适当处理小错误，比如对于有些数据如果左右包含空格，先去掉  \n空格再行处理。",

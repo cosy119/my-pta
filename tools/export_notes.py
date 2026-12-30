@@ -459,7 +459,10 @@ def build(vault: Path, out_dir: Path) -> dict:
                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # 「相关知识点」轻量索引（判完题顺手展示，不拉 3.6 MB 的 search.json）
     import build_kp_index
-    kp = build_kp_index.build_from_pages(pages_out)
+    build_kp_index.write_supplements(pages_dir)
+    supplements = [json.loads((pages_dir / f"{slug}.json").read_text(encoding="utf-8"))
+                   for slug in build_kp_index.SUPPLEMENTS]
+    kp = build_kp_index.build_from_pages(pages_out + supplements)
     (out_dir / "kp.json").write_text(
         json.dumps(kp, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

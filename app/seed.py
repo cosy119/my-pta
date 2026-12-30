@@ -11,6 +11,7 @@ P0 阶段它们同时也是判题器的自检样本。
 from __future__ import annotations
 
 from . import db, scoring
+from .judge.compare import answer_forms, oneof_alternatives
 from .question_types import infer as infer_question_type
 from .problems_bank import BANK_PROBLEMS
 from .problems_bank_cpp_basic1 import CPP_BASIC1_PROBLEMS
@@ -282,7 +283,32 @@ def ensure() -> int:
                     "explanation": c.get("explanation", ""),
                 }, conn=conn)
             added += 1
+        _update_huffman_question(conn)
     return added
+
+
+def _update_huffman_question(conn) -> None:
+    """只修正旧题库的指定开头提示，并补充原题的等价答案，不重判历史记录。"""
+    source = next(p for p in DS_THEORY_PROBLEMS if p["title"] == "哈夫曼树的构造过程")
+    old = "**简答题**：简述哈夫曼树的构造步骤（用「每次选两个最小的」这句话开头）。"
+    row = conn.execute("""
+        SELECT id FROM problems WHERE subject='ds' AND title=? AND statement_md=?
+        AND question_type='short_answer' AND checker='oneof'
+    """, (source["title"], old)).fetchone()
+    if not row:
+        return
+    pid = row["id"]
+    expected = source["cases"][0]["expected_stdout"]
+    # 保留本地可能追加的可接受答案。只更新这个测试点，题号与分值不变。
+    case = conn.execute("SELECT id,expected_stdout FROM testcases WHERE problem_id=? AND ord=0",
+                        (pid,)).fetchone()
+    if not case:
+        return
+    alternatives = list(dict.fromkeys([*oneof_alternatives(case["expected_stdout"]),
+                                       *oneof_alternatives(expected)]))
+    conn.execute("UPDATE testcases SET expected_stdout=? WHERE id=?",
+                 ("".join("|" + a + "\n" for a in alternatives), case["id"]))
+    conn.execute("UPDATE problems SET statement_md=? WHERE id=?", (source["statement_md"], pid))
 
 
 def sync_question_types() -> int:
@@ -304,47 +330,52 @@ def sync_question_types() -> int:
 _LETTERS = "ABCDEFGH"
 
 
-def backfill_choice_alts() -> int:
-    """选择题：把**选项正文**补成可接受答案（幂等）。
+def _choice_expected(expected: str, choices: list) -> str:
+    """单选首行是当前题面对应的选项编号，后面仅允许无歧义的正文或别名。"""
+    alts = oneof_alternatives(expected)
+    labels = _LETTERS[:len(choices)]
+    if len(choices) < 2 or not alts or len(alts[0]) != 1 or alts[0] not in labels:
+        return expected
 
-    为什么需要
-    ----------
-    题库里单选题的期望值只有选项字母（`|B`），但界面上「点选一个选项」这种
-    交互天然会想提交**选项正文**（「调用 compress（老式 .Z 格式）压缩」）。
-    两种写法都是合理的，只认一种必然踩坑：
-    前端点得再对也会被判 WA，而且看起来像判题器坏了。
-
-    所以这里把字母对应的正文作为 `|` 备选追加进去 —— `oneof` 口径下
-    两条路都通；判断题（对/错）的正文本来就是答案，跳过。
-    """
-    n = 0
-    rows = db.query(
-        "SELECT id, choices, question_type FROM problems "
-        "WHERE line = 'text' AND COALESCE(choices, '[]') NOT IN ('[]', '')")
-    for r in rows:
-        choices = db.jloads(r["choices"], [])
-        if len(choices) < 2 or r["question_type"] in ("true_false", "multiple_choice"):
+    correct = alts[0]
+    raw_body = str(choices[labels.index(correct)]).strip()
+    # oneof 按行读取备选，代码块按判题器的空白折叠口径保存为一条。
+    body = " ".join(raw_body.split()) if "\n" in raw_body else raw_body
+    wrong = set(labels) - {correct}
+    # 旧版会把已补的正文再次当编号展开，如 A → B → D → 编译错误。
+    # 仅移除冲突编号及由它们带入的正文，保留其余别名和本库的选项顺序。
+    stale = {str(choices[labels.index(a.upper())]).strip() for a in alts[1:]
+             if a.upper() in wrong}
+    if "\n" in raw_body and "|" + raw_body in expected:
+        stale.add(raw_body.splitlines()[0].strip())
+    keep = [correct]
+    for text in [*alts[1:], body]:
+        if not text or text in keep or (text in stale and text != body):
             continue
-        for c in db.query("SELECT id, expected_stdout FROM testcases WHERE problem_id = ?",
-                          (r["id"],)):
-            expected = c["expected_stdout"] or ""
-            alts = [ln[1:].strip() for ln in expected.splitlines() if ln.startswith("|")]
-            if not alts:
-                continue
-            add: list[str] = []
-            for a in alts:
-                up = a.strip().upper()
-                if len(up) == 1 and up in _LETTERS[:len(choices)]:
-                    txt = str(choices[_LETTERS.index(up)]).strip()
-                    if txt and txt not in alts and txt not in add:
-                        add.append(txt)
-            if not add:
-                continue          # 已经补过 → 幂等
-            new = expected if expected.endswith("\n") else expected + "\n"
-            new += "\n".join("|" + a for a in add) + "\n"
-            db.execute("UPDATE testcases SET expected_stdout = ? WHERE id = ?", (new, c["id"]))
-            n += 1
-    return n
+        if text.upper() in wrong or answer_forms(text) & wrong:
+            continue
+        keep.append(text)
+    if keep == alts:
+        return expected
+    return "".join("|" + text + "\n" for text in keep)
+
+
+def backfill_choice_alts() -> int:
+    """补齐单选正文并清理旧版产生的歧义答案，不修改已有提交和成绩。"""
+    updates = []
+    with db.bulk() as conn:
+        rows = conn.execute("""
+            SELECT t.id, t.expected_stdout, p.choices
+            FROM problems p JOIN testcases t ON t.problem_id = p.id
+            WHERE p.line = 'text' AND p.question_type = 'single_choice'
+        """)
+        for r in rows:
+            expected = r["expected_stdout"] or ""
+            new = _choice_expected(expected, db.jloads(r["choices"], []))
+            if new != expected:
+                updates.append((new, r["id"]))
+        conn.executemany("UPDATE testcases SET expected_stdout=? WHERE id=?", updates)
+    return len(updates)
 
 
 def _seed_specs() -> dict[str, tuple[int, list[int], str, str]]:

@@ -8,7 +8,7 @@
   - data/_pta_images.py                  10 道含配图题的文字化说明（原图未能抓取）
 
 产出：
-  app/problems_bank_py_final.py          PY_FINAL_PROBLEMS（447 题）
+  app/problems_bank_py_final.py          PY_FINAL_PROBLEMS（462 题）
   source_section 统一为「期末速成复习」
 
 约定：
@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
+from tools.pyfinal_topics import TOPICS                      # noqa: E402
 from app import bank_kit                                      # noqa: E402
 from app.judge.compare import compare                         # noqa: E402
 from app.judge.runner_text import normalize_answer             # noqa: E402
@@ -556,6 +557,12 @@ TAIL = "\n"
 
 
 def _dump(probs: list[dict]) -> str:
+    # 已有题库也可直接调用 _dump 补教学标签，不需重新下载题目或生成用例。
+    for p in probs:
+        topics = TOPICS.get(p["title"])
+        if not topics:
+            raise ValueError(f"请在 tools/pyfinal_topics.py 补充标签：{p['title']}")
+        p["tags"] = list(dict.fromkeys([*p["tags"], *topics]))
     body = json.dumps(probs, ensure_ascii=False, indent=4)
     body = (body.replace(": null", ": None")
                 .replace(": true", ": True")

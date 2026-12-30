@@ -18,7 +18,7 @@ const ROOT = join(__dirname, '..');
 const require = createRequire(import.meta.url);
 
 const TJ = require(join(ROOT, 'web', 'judge_text.js'));
-const FIX = join(ROOT, 'data', '_text_judge_fixtures.json');
+const FIX = process.argv[2] || join(ROOT, 'data', '_text_judge_fixtures.json');
 
 const FIELDS = ['verdict', 'score', 'max_score', 'passed', 'total', 'normalized', 'message'];
 
