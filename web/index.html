@@ -1590,7 +1590,6 @@ html[data-surface="glass"] .glassFeedback{
 @media(prefers-reduced-motion:reduce){
   html:not([data-glass-motion]) .glassFeedback .reduced{display:inline}
 }
-@property --wave-r{syntax:"<length>";initial-value:0px;inherits:false}
 html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a)::after{transition:none!important}
 
 
@@ -1625,7 +1624,6 @@ html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,
       0 2px 3px #174da21a,0 10px 22px -10px light-dark(#13479052,#020822ac);
     --glass-blur:blur(16px) saturate(137%);
     --glass-ink:light-dark(#1756c5,#a1e9ff);
-    --glass-water:light-dark(#4ba4ff63,#43c7fe67);
     --glass-glint:light-dark(#fffffffa,#9aeaff87);
   }
   /* 色带和水面分层移动。浏览器只合成变换，文字不会随底图扭曲。 */
@@ -1878,74 +1876,53 @@ html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,
     to{transform:translate(-2%,3%) skewY(4deg) scale(1.13,1.08)}
   }
 
-  /* 内外两道弧光随接触点移动。仅当前表面使用位移滤镜，不扭曲文本。 */
+  /* 斜向反光只在指针附近掠过。文字在光层上方，位移滤镜仅折射背后的色带。 */
   html[data-glass-live] :is([data-gleam],[data-lens]){
     isolation:isolate;
     --shine-color:var(--course,var(--glass-ink));
   }
   html[data-glass-live] [data-gleam],
   html[data-glass-live] [data-lens]:not(.nav,.toolbar){position:relative}
+  html[data-glass-live] :is([data-gleam],[data-lens],[data-glass-row]){
+    --sweep:linear-gradient(115deg,transparent 18%,#54dfff55 37%,var(--glass-glint) 47%,#ffffff24 49%,
+      transparent 54%,#ffffff75 60%,#9987ff44 67%,transparent 79%) var(--sweep-x) center / 300px 100% no-repeat;
+  }
   html[data-glass-live] :is([data-gleam],[data-lens])::before{
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
-    background:
-      radial-gradient(ellipse 98px 74px at calc(var(--gx) - 21px) calc(var(--gy) - 17px),
-        var(--glass-glint),transparent 70%),
-      radial-gradient(ellipse 132px 102px at var(--gx) var(--gy),
-        transparent 16%,var(--glass-water) 50%,color-mix(in srgb,var(--glass-glint) 68%,transparent) 56%,transparent 59%),
-      radial-gradient(ellipse 200px 148px at var(--gx) var(--gy),
-        #56e5ff80,color-mix(in srgb,var(--shine-color) 21%,transparent) 56%,transparent 90%);
-    box-shadow:inset 0 2px 2px var(--glass-edge),inset 0 -3px 6px #3597eb38;
-    opacity:.76
+    background:var(--sweep);opacity:.42;
+    box-shadow:inset 0 2px 2px var(--glass-edge),inset 0 -2px 5px #3597eb33
   }
-  html[data-glass-live] [data-lens]::before{opacity:.63}
-  html[data-glass-live] :is(.btn:not(.ghost),.heroAction:first-child,.wbBtn.primary)[data-gleam]::before{
-    opacity:.43;filter:saturate(1.6)
+  html[data-glass-live] [data-gleam="press"]::before{opacity:.55}
+  html[data-glass-live] :is(.btn:not(.ghost),.heroAction:first-child,.wbBtn.primary)[data-gleam]::before{opacity:.2}
+  /* 不给题目行插入伪单元格，保留移动端整行链接和独立收藏按钮的点击区。 */
+  html[data-glass-live] #app table.ptable tbody tr[data-glass-row]{
+    background:linear-gradient(90deg,transparent,#40bcff,var(--primary),transparent)
+      calc(var(--gx) - 115px) bottom / 230px 2px no-repeat,
+      var(--sweep),color-mix(in srgb,var(--primaryWeak) 40%,transparent)
   }
   html[data-glass-live] :is(.courseHome .card,.hcard,.kpi,.kpCard,.wbStat,.learnLinks a,.noteLec)[data-gleam]{
     border-color:var(--glass-edge);background-color:var(--glass-base);
     box-shadow:var(--glass-shadow),0 9px 19px -6px color-mix(in srgb,var(--shine-color) 41%,transparent);
-  }
-  html[data-glass-live] [data-gleam="wave"]::before{
-    animation:glassRipple .56s ease-out forwards!important;
-    background:
-      radial-gradient(circle at var(--gx) var(--gy),transparent calc(var(--wave-r) - 21px),
-        #0dbdff91 calc(var(--wave-r) - 8px),#fff var(--wave-r),transparent calc(var(--wave-r) + 4px)),
-      radial-gradient(ellipse 150px 105px at var(--gx) var(--gy),#57efffb0,var(--glass-water) 50%,transparent)
-  }
-  @keyframes glassRipple{
-    from{--wave-r:0px}
-    to{--wave-r:var(--wave-end);opacity:0}
-  }
-  /* 水纹独立于路由生命周期。快速点击后，原卡片即使被替换也能看完回弹。 */
-  .glassDrop{
-    position:fixed;pointer-events:none;z-index:2147483600;width:96px;height:96px;
-    margin:-48px;border-radius:50%;border:2px solid #ffffffec;
-    background:radial-gradient(circle,transparent 47%,#72e3ff38 59%,#38bfff8c 67%,#ffffffd6 70%);
-    box-shadow:0 0 0 1px #297af78c,0 2px 10px #277ad754,inset 1px 2px 4px #bcf5ff9c;
-    animation:glassDrop .54s cubic-bezier(.19,.76,.27,1) forwards!important
-  }
-  @keyframes glassDrop{
-    0%{opacity:1;transform:scale(.21,.16)}
-    44%{opacity:.84;transform:scale(1.04,.96)}
-    72%{opacity:.39;transform:scale(.91,1.04)}
-    100%{opacity:0;transform:scale(1.4)}
   }
   html[data-surface="glass"]:not([data-glass-live]) :is(.navlinks a,.kpCard,.kpTab,.wbStat,.wbSeg button,.noteLec,.learnLinks a,.btn:not(:disabled)):active{
     box-shadow:inset 0 0 0 3px var(--primary),inset 0 4px 8px #2562b448
   }
 
   html[data-glass-optics] #app :is(.kpCard,.hcard,.card,.kpi,.wbStat,.kpTab)[data-gleam],
-  html[data-glass-optics] #app :is(.wbItem,.wbBar,.exPanel,.learnToday,.studyHome>section,.dashCard,.noteLineCard,.submissionRow)[data-lens]{
+  html[data-glass-optics] #app :is(.wbItem,.wbBar,.exPanel,.learnToday,.studyHome>section,.dashCard,.noteLineCard,.submissionRow,.setHead)[data-lens]{
     backdrop-filter:blur(4px) saturate(145%) url("#glassBevel")
   }
-  html[data-glass-live] :is(.kpCard,.hcard,.card,.kpi,.wbStat,.learnLinks a,.noteLec)[data-gleam]::after{
-    opacity:1;border-width:2px;transition:none!important;
-    background:radial-gradient(ellipse 142px 104px at var(--gx) var(--gy),
-      #ffffff 5%,#6df4ff 35%,var(--shine-color) 71%,transparent)
+  /* 彩光只落在镂空边缘，经过间隔时同时照亮两张卡片。 */
+  @supports (mask-composite:exclude){
+    html[data-glass-live] :is(.kpCard,.hcard,.courseHome .card,.kpi,.wbStat,.learnLinks a,.noteLec):is([data-gleam],[data-edge])::after{
+      opacity:var(--edge-opacity,1);border-width:2px;transition:none!important;
+      background:radial-gradient(ellipse 143px 110px at var(--edge-x,var(--gx)) var(--edge-y,var(--gy)),
+        white 2%,#34ecff 15%,light-dark(#1362ff,#4bdbfa) 36%,light-dark(#7a32fd,#b69cff) 62%,transparent 98%) border-box
+    }
   }
   html[data-glass-live] :is(.kpCard,.hcard,.card,.kpi,.wbStat,.learnLinks a,.noteLec)[data-gleam="light"]{
     transform-origin:var(--gx) var(--gy);
-    transform:perspective(820px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.024);
+    transform:perspective(850px) translateY(-2px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.014);
     transition:transform 95ms ease-out,box-shadow .18s!important
   }
   html[data-glass-live] :is(.navlinks a,.kpTab,.wbSeg button,.mobileTabs button)[data-gleam="light"]{
@@ -6329,7 +6306,7 @@ function openSettings(){
     + '<div class="glassFeedback">'
     + '<label>流动动效<select id="glassMotion" onchange="setAppearance(\'glassMotion\',this.value)">'+opts([['auto','跟随系统'],['full','完整'],['off','关闭']],a.glassMotion || 'auto')+'</select></label>'
     + '<label><input id="glassHaptics" type="checkbox" onchange="setAppearance(\'glassHaptics\',this.checked)"'+(a.glassHaptics === false ? '' : ' checked')+'>触感反馈</label>'
-    + '<span class="desc"><span class="reduced">系统已减少动态效果，可选“完整”开启动效。</span>'+(typeof navigator.vibrate === 'function' ? '鼠标点击有水纹与回弹，支持振动的触屏设备还会短振。' : '当前浏览器不支持振动。')+'</span></div></div>'
+    + '<span class="desc"><span class="reduced">系统已减少动态，选择“完整”可开启追光和回弹。</span>'+(typeof navigator.vibrate === 'function' ? '滑动时边缘追光，按下后回弹。支持振动的触屏设备还会短振。' : '当前浏览器不支持振动。')+'</span></div></div>'
     + '<div class="settingsRow">'
     + '<div class="field"><label class="lb" for="appearanceTheme">主题</label><select id="appearanceTheme" onchange="setAppearance(\'theme\',this.value)">'+opts([['system','跟随系统'],['light','浅色 · 纸页'],['dark','深色 · 夜读']],a.theme || 'system')+'</select></div>'
     + '<div class="field"><label class="lb" for="appearanceSize">正文字号</label><select id="appearanceSize" onchange="setAppearance(\'size\',this.value)">'+opts([[15,'15 px'],[16,'16 px · 推荐'],[18,'18 px']],a.size || 16)+'</select></div>'
@@ -6564,11 +6541,13 @@ document.addEventListener('keydown', e => {
   ].join(',');
   const controls = entrances + ',button.btn,a.btn';
   const tactile = entrances + ',#btnSubmit,#btnRun,#lStart';
-  const target = e => e.target.closest?.(controls) || null;
+  const rows = '#app > .ptable tbody tr,.setPage .ptable tbody tr';
+  const target = e => e.target.closest?.(controls)
+    || e.target.closest?.('.ptable .c-tt a,.ptable .wbStarSm')?.closest(rows);
   let session, lastPulse = -Infinity;
 
   // 凸面边缘把后方的颜色向内采样。位移图只生成一次，不在指针移动时重绘画布。
-  let bevelMap, waterMap;
+  let bevelMap, sweepMap;
   function mountLens(signal){
     if (!window.SVGFEDisplacementMapElement || !CSS.supports('backdrop-filter','url("#glassBevel")')) return;
     try {
@@ -6587,18 +6566,18 @@ document.addEventListener('keydown', e => {
         }
         ctx.putImageData(image,0,0);
         bevelMap = canvas.toDataURL();
-        // 指针下的椭圆透镜，中间放大、外围回卷，边缘渐隐到卡片自身的折射。
+        // 沿斜向高光做一小段折射，两侧平滑衰减到卡片边缘原有的折射。
         for (let y=0; y<h; y++) for (let x=0; x<w; x++){
           const i = (y*w+x)*4;
           const u = (x+.5)/w*2-1, v = (y+.5)/h*2-1;
-          const r = Math.hypot(u,v);
-          const bend = 126*Math.sin(7*r - 1);
-          image.data[i] = 128 - bend*u;
-          image.data[i+1] = 128 - bend*v;
-          image.data[i+3] = 255*Math.min(1,(1-r)*5);
+          const stripe = u + .35*v;
+          const bend = Math.sin(stripe*Math.PI*1.7)*Math.exp(-5*stripe*stripe);
+          image.data[i] = 128 - 98*bend;
+          image.data[i+1] = 128 - 46*bend;
+          image.data[i+3] = 255*(1-u**6)*(1-v**4);
         }
         ctx.putImageData(image,0,0);
-        waterMap = canvas.toDataURL();
+        sweepMap = canvas.toDataURL();
       }
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns,'svg');
@@ -6610,8 +6589,8 @@ document.addEventListener('keydown', e => {
         + '<feComposite in="lens" in2="edge" operator="over" result="normal"/>'
         + '<feDisplacementMap in="SourceGraphic" in2="normal" scale="38" xChannelSelector="R" yChannelSelector="G"/></filter>';
       svg.querySelector('feImage').setAttribute('href',bevelMap);
-      const water = svg.querySelector('[result="lens"]');
-      water.setAttribute('href',waterMap);
+      const sweep = svg.querySelector('[result="lens"]');
+      sweep.setAttribute('href',sweepMap);
       document.body.append(svg);
       root.setAttribute('data-glass-optics','');
       signal.addEventListener('abort',()=>{
@@ -6619,8 +6598,8 @@ document.addEventListener('keydown', e => {
         svg.remove();
       });
       return (x,y)=>{
-        water.setAttribute('x', Math.round(x)-83);
-        water.setAttribute('y', Math.round(y)-62);
+        sweep.setAttribute('x', Math.round(x)-83);
+        sweep.setAttribute('y', Math.round(y)-62);
       };
     } catch { /* 画布不可用时仍提供双色高光和按压反馈。 */ }
   }
@@ -6684,38 +6663,70 @@ document.addEventListener('keydown', e => {
     root.setAttribute('data-glass-live','');
 
     const refract = mountLens(signal);
-    // 面板空白区只反光。按压水纹仅响应有操作的控件，避开输入框和编辑器。
+    // 面板只反光，按压形变仅响应可操作的控件。
     const panels = '.nav,.wbItem,.wbBar,.learnToday,.studyHome>section,.exPanel,.dashCard,.noteLineCard,'
       + '.submissionRow,.calendarRow,.toolCard,.snippetCard,.learn>.learnFields,.toolMetrics,.setHead,.emptyStudy';
-    let lit, box, press, spring, frame, fade, drop, release;
+    let lit, box, press, spring, frame, fade;
+    const grids = '.kpGrid,.courseHome .cards,.homeCards,.dashKpis,.wbStats,.noteLecGrid,.learnLinks';
+    let grid, neighbors = [];
+    function lightEdges(group, active, x, y){
+      if (grid !== group){
+        for (const {el} of neighbors) clearEdge(el);
+        grid = group;
+        // 进入时读一次布局。滚动、缩放、重绘或离开时丢弃，不逐帧测量长列表。
+        neighbors = group ? [...group.children]
+          .filter(el => el.matches('.kpCard[data-frost],.card,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a'))
+          .map(el => ({el,rect:el.getBoundingClientRect()})) : [];
+      }
+      for (const {el,rect} of neighbors){
+        const d = Math.hypot(Math.max(rect.left-x,0,x-rect.right),Math.max(rect.top-y,0,y-rect.bottom));
+        if (el === active || d >= 92){
+          clearEdge(el);
+          continue;
+        }
+        el.dataset.edge = '';
+        el.style.setProperty('--edge-x',Math.round(x-rect.left)+'px');
+        el.style.setProperty('--edge-y',Math.round(y-rect.top)+'px');
+        el.style.setProperty('--edge-opacity',(1-d/92).toFixed(2));
+      }
+    }
+    function clearEdge(el){
+      if (!el.hasAttribute('data-edge')) return;
+      delete el.dataset.edge;
+      for (const k of ['--edge-x','--edge-y','--edge-opacity']) el.style.removeProperty(k);
+    }
     function clearLight(){
       clearTimeout(fade);
       cancelAnimationFrame(frame);
       if (!lit) return;
       delete lit.dataset.gleam;
       delete lit.dataset.lens;
-      for (const prop of ['--gx','--gy','--wave-end','--rx','--ry']) lit.style.removeProperty(prop);
+      delete lit.dataset.glassRow;
+      for (const prop of ['--gx','--gy','--sweep-x','--rx','--ry']) lit.style.removeProperty(prop);
       lit = null;
     }
-    function shine(el, x, y, wave = false){
+    function shine(el, x, y, down = false){
       if (lit !== el) clearLight();
       if (!el?.isConnected) return;
       // 在同一控件内按未倾斜时的位置计算，避免旋转后的包围盒把高光推离指针。
       if (!lit) box = el.getBoundingClientRect();
       const dx = x - box.left, dy = y - box.top;
       lit = el;
-      refract?.(dx,dy);
       el.style.setProperty('--gx', Math.round(dx)+'px');
       el.style.setProperty('--gy', Math.round(dy)+'px');
+      el.style.setProperty('--sweep-x',Math.round(dx-150+.47*(dy-box.height/2))+'px');
+      if (el.tagName === 'TR'){
+        el.dataset.glassRow = down ? 'press' : 'light';
+        return;
+      }
+      refract?.(dx,dy);
       if (!el.matches(controls)){
         if (!el.hasAttribute('data-lens')) el.dataset.lens = '';
         return;
       }
-      if (wave && !el.dataset.gleam)
-        el.style.setProperty('--wave-end',Math.min(340,Math.hypot(box.width,box.height)+20)+'px');
-      if (!el.dataset.gleam) el.dataset.gleam = wave ? 'wave' : 'light';
+      if (!el.dataset.gleam) el.dataset.gleam = down ? 'press' : 'light';
       if (el.dataset.gleam === 'light'){
-        const tilt = v => Math.max(-4,Math.min(4,v*8)).toFixed(2)+'deg';
+        const tilt = v => Math.max(-2.5,Math.min(2.5,v*5)).toFixed(2)+'deg';
         el.style.setProperty('--rx',tilt(.5-dy/box.height));
         el.style.setProperty('--ry',tilt(dx/box.width-.5));
       }
@@ -6724,18 +6735,25 @@ document.addEventListener('keydown', e => {
       press = null;
       spring?.cancel();
       spring = null;
+      lightEdges(null);
       clearLight();
     }
     listen('pointermove', e => {
       if (!e.isPrimary || (e.pointerType === 'touch' && !press)) return;
       if (e.buttons && !press) return;
-      const el = press?.el || target(e) || e.target.closest?.(panels);
-      if (!el || el.disabled) return clearLight();
+      const group = !press && e.target.closest?.(grids);
+      const el = press?.el || target(e) || e.target.closest?.(rows) || e.target.closest?.(panels);
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => shine(el, e.clientX, e.clientY, !!press));
+      frame = requestAnimationFrame(() => {
+        lightEdges(group,el,e.clientX,e.clientY);
+        shine(el?.disabled ? null : el,e.clientX,e.clientY,!!press);
+      });
     });
     listen('pointerout', e => {
-      if (!press && lit && !lit.contains(e.relatedTarget) && lit.dataset.gleam !== 'wave') clearLight();
+      if (press) return;
+      cancelAnimationFrame(frame);
+      if (grid && !grid.contains(e.relatedTarget)) lightEdges(null);
+      if (lit && !lit.contains(e.relatedTarget) && lit.dataset.gleam !== 'press') clearLight();
     });
     listen('pointerdown', e => {
       cancel();
@@ -6744,7 +6762,7 @@ document.addEventListener('keydown', e => {
       shine(el, e.clientX, e.clientY, true);
       // 以接触点为中心按压，宽控件只做小幅形变。
       const origin = el.style.getPropertyValue('--gx')+' '+el.style.getPropertyValue('--gy');
-      const wide = el.clientWidth > 460;
+      const wide = el.clientWidth > 460 || el.tagName === 'TR';
       const scale = wide ? '.992 .944' : '.932 .892';
       press = {el, id:e.pointerId, origin, scale, wide};
       spring = el.animate?.({scale:['1',scale], transformOrigin:[origin,origin]}, {duration:105,fill:'forwards',easing:'ease-out'});
@@ -6759,25 +6777,6 @@ document.addEventListener('keydown', e => {
         transformOrigin:[origin,origin],offset:[0,.32,.56,.78,1]}, {duration:420,easing:'ease-out'});
       fade = setTimeout(cancel,540);
     });
-    function removeDrop(){
-      clearTimeout(release);
-      drop?.remove();
-      drop = null;
-    }
-    listen('click', e => {
-      const el = target(e);
-      if (!e.isTrusted || !e.detail || !el || el.disabled || e.button !== 0) return;
-      removeDrop();
-      drop = document.createElement('i');
-      drop.className = 'glassDrop';
-      drop.setAttribute('aria-hidden','true');
-      drop.style.left = e.clientX+'px';
-      drop.style.top = e.clientY+'px';
-      drop.addEventListener('animationend',removeDrop,{once:true});
-      release = setTimeout(removeDrop,650);
-      document.body.append(drop);
-    });
-    signal.addEventListener('abort',removeDrop);
     listen('pointercancel', cancel);
     listen('scroll', cancel);
     window.addEventListener('blur',cancel,{signal});
@@ -6823,6 +6822,7 @@ document.addEventListener('keydown', e => {
     }
     let filter = filterState();
     const redraw = new MutationObserver(()=>{
+      if (grid && !grid.isConnected) lightEdges(null);
       // 错题本切换时会短暂替换为加载提示，保留上一项的位置。
       if (app.firstElementChild?.classList.contains('loading')) return;
       const next = filterState();

@@ -359,22 +359,44 @@ async function checkReviewViews(page, base) {
   }));
   ok('长列表只对视口附近的考点开启模糊', await page.evaluate(() =>
     document.querySelectorAll('.kpCard[data-frost]').length < document.querySelectorAll('.kpCard').length));
+  const first = await page.$('.kpCard');
+  const rect = await first.boundingBox();
+  const slide = async ratio => {
+    await page.mouse.move(rect.x + rect.width*ratio, rect.y + rect.height*.67);
+    return first.evaluate(async el => {
+      await new Promise(requestAnimationFrame);
+      return parseFloat(el.style.getPropertyValue('--sweep-x'));
+    });
+  };
+  const left = await slide(.22), right = await slide(.90);
+  ok('卡片边缘联动，斜面扫光跟手且没有椭圆光圈', right > left && await first.evaluate(el => {
+    const surface = getComputedStyle(el,'::before'), rim = getComputedStyle(el,'::after');
+    return surface.backgroundImage.includes('linear-gradient') && !surface.backgroundImage.includes('radial-gradient')
+      && rim.maskComposite.split(',').every(mode => mode.trim() === 'exclude') && rim.opacity === '1'
+      && el.nextElementSibling?.hasAttribute('data-edge');
+  }));
+  await page.mouse.down();
+  ok('按下只收缩并保留扫光', await first.evaluate(el =>
+    el.dataset.gleam === 'press' && getComputedStyle(el,'::before').animationName === 'none'
+    && el.getAnimations().some(a => a.effect.getKeyframes().some(f => parseFloat(f.scale) < 1))));
+  await page.mouse.move(10,100);
+  await page.mouse.up();
   await page.evaluate(() => {
-    window.dropOnClick = new Promise(resolve => document.addEventListener('click', () => {
-      const drop = document.querySelector('body > .glassDrop');
-      resolve(!!drop && getComputedStyle(drop).pointerEvents === 'none');
-    }, {once:true, capture:true}));
+    window.filterFeedback = new Promise(resolve => document.addEventListener('click', e => {
+      const button = e.target.closest('.kpTab');
+      resolve(!!button && !document.querySelector('.glassDrop') && button.getAnimations()
+        .some(a => a.effect.getKeyframes().some(f => parseFloat(f.scale) > 1)));
+    }, {once:true,capture:true}));
   });
   await page.click('.kpTab:nth-child(2)');
   await page.waitForSelector('.kpTab:nth-child(2).on');
-  ok('快速切换科目时水纹独立于筛选栏，不拦截点击', await page.evaluate(() => window.dropOnClick));
-  await page.waitForSelector('.glassDrop', {hidden:true,timeout:3000});
+  ok('切换科目保留回弹，未创建水圈', await page.evaluate(() => !document.querySelector('.glassDrop') && window.filterFeedback));
   await page.evaluate(() => {
     setAppearance('glassMotion','auto');
     setAppearance('surface','classic');
   });
   ok('切回经典时清除卡片效果', await page.evaluate(() =>
-    !document.querySelector('[data-frost],[data-gleam],[data-lens],#glassBevel,.glassDrop')
+    !document.querySelector('[data-frost],[data-gleam],[data-lens],[data-edge],[data-glass-row],#glassBevel,.glassDrop')
     && getComputedStyle(document.querySelector('.kpCard')).backdropFilter === 'none'));
   ok('浏览复习页不改写本地练习和复习进度', before === await records());
 }
