@@ -332,6 +332,34 @@ async function checkReviewViews(page, base) {
   await go('notes', '.noteLec');
   ok('笔记目录保留搜索且无横向溢出', await page.evaluate(() =>
     !!document.querySelector('.notesHero input') && document.documentElement.scrollWidth <= innerWidth));
+  await page.evaluate(() => {
+    setAppearance('surface','glass');
+    setAppearance('glassMotion','full');
+  });
+  for (const [view, selector] of [
+    ['notes','.noteLineCard[data-frost]'], ['dash','.dashCard'], ['exam','.exPanel'],
+    ['wrongbook','.emptyStudy,.wbStat'], ['learn','.studyHome>section'], ['subs','.learnFields'], ['kp','.kpCard[data-frost]']
+  ]) {
+    await go(view, selector);
+    ok(view + ' 玻璃面板有背景模糊和流动弧光', await page.$eval(selector, el =>
+      getComputedStyle(el).backdropFilter.includes('blur(')
+      && getComputedStyle(document.body,'::before').animationName === 'glassTide'));
+  }
+  await page.evaluate(() => openSettings());
+  ok('打开设置时弧光暂停', await page.evaluate(() =>
+    getComputedStyle(document.body,'::before').animationPlayState === 'paused'));
+  await page.evaluate(() => closeModal());
+  await page.hover('.kpCard');
+  await page.waitForSelector('.kpCard[data-gleam]', {timeout:3000});
+  ok('长列表只对视口附近的考点开启模糊', await page.evaluate(() =>
+    document.querySelectorAll('.kpCard[data-frost]').length < document.querySelectorAll('.kpCard').length));
+  await page.evaluate(() => {
+    setAppearance('glassMotion','auto');
+    setAppearance('surface','classic');
+  });
+  ok('切回经典时清除卡片效果', await page.evaluate(() =>
+    !document.querySelector('[data-frost],[data-gleam]')
+    && getComputedStyle(document.querySelector('.kpCard')).backdropFilter === 'none'));
   ok('浏览复习页不改写本地练习和复习进度', before === await records());
 }
 

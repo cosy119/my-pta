@@ -1591,7 +1591,7 @@ html[data-surface="glass"] .glassFeedback{
   html:not([data-glass-motion]) .glassFeedback .reduced{display:inline}
 }
 @property --wave-r{syntax:"<length>";initial-value:0px;inherits:false}
-html[data-glass-motion="off"] .courseHome .card::after{transition:none!important}
+html[data-glass-motion="off"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a)::after{transition:none!important}
 
 
 /* 无背景模糊能力、要求更高对比度或减少透明度时沿用不透明界面。 */
@@ -1643,8 +1643,12 @@ html[data-glass-motion="off"] .courseHome .card::after{transition:none!important
       radial-gradient(ellipse 68% 80% at 92% 100%,var(--sky),transparent),var(--bg)
   }
 
-  /* 只在少量常驻控件和首页使用背景模糊，长题表和考点列表不逐行过滤。 */
-  html[data-surface="glass"] :is(.nav,.modal,.courseHome .card,.courseHome .hcard,.mobileTabs){
+  /* 同一套磨砂表面用于入口、面板和可见的列表卡片。长表格按组处理。 */
+  html[data-surface="glass"] :is(.nav,.modal,.mobileTabs,.courseHome .card,.hcard,.kpi,
+    .dashCard,.learnToday,.kpTab,.setHead,.toolbar,.wbStat,.wbBar,.exPanel,:where(#exHist)>.empty,
+    .studyHome>section,.learn:not(.studyHome)>.learnFields,.toolMetrics,.snippetFilters,
+    .noteSide,.noteReadTools,.notesHeroR input,.labPanel,.pside,.emptyStudy,.snippetEmpty,.setPage>.empty, :where(#lRecords)>p,
+     :where(#app)>.ptable,.learn>.ptable,:where(#exHist)>.exTable,[data-frost]){
     -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)
   }
   html[data-surface="glass"] .nav{
@@ -1692,20 +1696,21 @@ html[data-glass-motion="off"] .courseHome .card::after{transition:none!important
     box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 0 0 1px var(--glass-edge),0 3px 9px #172a5612
   }
   html[data-surface="glass"] .courseHome .bar{background:var(--border2)}
+  html[data-surface="glass"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a){position:relative}
   /* 让卡片边缘在悬停或键盘聚焦时出现一条反光，不缩放文字。 */
   @supports (mask-composite:exclude){
-  html[data-surface="glass"] .courseHome .card::after{
+  html[data-surface="glass"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a)::after{
     content:"";position:absolute;pointer-events:none;inset:-1px;border-radius:inherit;
     border:1.5px solid transparent;
-    background:linear-gradient(110deg,transparent 28%,var(--course) 47%,transparent 66%) 100% 0/260% 100%;
+    background:linear-gradient(110deg,transparent 28%,var(--course,var(--primary)) 47%,transparent 66%) 100% 0/260% 100%;
     mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;
     opacity:0
   }
-  html[data-surface="glass"] .courseHome .card:is(:hover,:focus-visible)::after{
+  html[data-surface="glass"] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a):is(:hover,:focus-visible)::after{
     background-position:0 0;opacity:.55
   }
-  @media(prefers-reduced-motion:no-preference) and (hover:hover){
-    html[data-surface="glass"] .courseHome .card::after{transition:background-position .55s ease-out,opacity .3s}
+  @media(hover:hover){
+    html[data-glass-live] :is(.courseHome .card,.kpCard,.hcard,.kpi,.wbStat,.noteLec,.learnLinks a)::after{transition:background-position .55s ease-out,opacity .3s!important}
   }
   }
   html[data-surface="glass"] :is(.courseHome .card,.hcard,.kpCard,.kpi):is(:hover,:focus-visible){
@@ -1718,21 +1723,136 @@ html[data-glass-motion="off"] .courseHome .card::after{transition:none!important
   html[data-surface="glass"] .surfaceChoice{background:var(--glass-skin);border-color:var(--glass-edge)}
   html[data-surface="glass"] .mask{background:#0c1c3f4d}
   /* 正文与作答控件沿用实底，防止背景干扰阅读。 */
-  html[data-surface="glass"] :is(.pstmt,.pedit,.noteMain,.grpbox,.wbItem,.exItem){
+  html[data-surface="glass"] :is(.pstmt,.pedit,.noteMain){
     background:var(--panel);border-color:var(--border2)
   }
   html[data-surface="glass"] .noteMain{box-shadow:0 0 0 12px var(--panel);border-radius:6px}
-  html[data-surface="glass"] .wbItem.isWrong{border-left-color:var(--err)}
-  html[data-surface="glass"] .wbItem.isStar{border-left-color:var(--star)}
+  /* 课程色从首页延续到考点、进度条和笔记目录。 */
+  html[data-surface="glass"] :is([data-subject="python"],[data-course="python"]){--course:var(--course-python)}
+  html[data-surface="glass"] :is([data-subject="ds"],[data-course="ds"]){--course:var(--course-ds)}
+  html[data-surface="glass"] :is([data-subject="cpp"],[data-course="cpp"]){--course:var(--course-cpp)}
+  html[data-surface="glass"] :is([data-subject="linux"],[data-course="linux"]){--course:var(--course-linux)}
+  html[data-surface="glass"] .kpCard .bar{background:color-mix(in srgb,var(--course) 13%,transparent)}
+  html[data-surface="glass"] .kpCard .bar i{background:var(--course)}
+  html[data-surface="glass"] .kpPct:not(.zero){color:var(--course)}
+  html[data-surface="glass"] :is(.kpCard,.noteLineCard,.kpi,.dashCard,.wbStat:not(.on)){
+    background:radial-gradient(ellipse 78% 80% at 0 0,color-mix(in srgb,var(--course,var(--primary)) 12%,transparent),transparent),var(--glass-skin)
+  }
+  html[data-surface="glass"] :is(.learn:not(.studyHome)>.learnFields,.studyHome>section:not(:where(#learnSetup)),
+    .toolMetrics,.calendarRow,.toolCard,.snippetCard,.snippetEmpty,.snippetFilters,.labPanel,
+    .submissionRow,.learnDiff>div,.setPage>.empty,:where(#lRecords)>p,.wbBar,.wbItem,.exItem,:where(#exHist)>.empty,.grpbox,.noteSide,
+    .noteReadTools,.pside,:where(#app)>.empty,:where(#app)>.ptable,.learn>.ptable,:where(#exHist)>.exTable){
+    background:var(--glass-skin);border:1px solid var(--glass-edge);
+    box-shadow:var(--glass-shadow);border-radius:var(--radius)
+  }
+  html[data-surface="glass"] :is(.learn:not(.studyHome)>.learnFields,.studyHome>section:not(:where(#learnSetup)),
+    .snippetCard,.snippetEmpty,.snippetFilters,.learnDiff>div,.wbBar,.noteSide,:where(#lRecords)>p){
+    padding:clamp(12px,1.5vw,20px)
+  }
+  html[data-surface="glass"] :is(.learn:not(.studyHome)>.learnFields,.snippetCard,.snippetEmpty){margin:14px 0}
+  html[data-surface="glass"] :is(.calendarRow,.submissionRow){
+    padding:14px 16px;margin:10px 0;overflow-wrap:anywhere
+  }
+  html[data-surface="glass"] :is(.learnFields label,.learnFields input,.learnFields select,
+    .learnDiff>div,.wbBar input,.wbBar select,.exRow select,.submissionRow>div){min-width:0;max-width:100%}
+  html[data-surface="glass"] :is(.learn:not(.studyHome),.codeLab){margin-top:0}
+  html[data-surface="glass"] .learn:not(.studyHome) h1{font-size:clamp(22px,2vw,27px);line-height:1.4}
+  html[data-surface="glass"] .submissionRow:has(input:checked),
+  html[data-surface="glass"] .wbStat.on{
+    background:linear-gradient(130deg,var(--glass-sheen),transparent),var(--primaryWeak);
+    border-color:var(--primary);box-shadow:var(--glass-shadow)
+  }
+  html[data-surface="glass"] .wbList .wbItem.isWrong{border-left:3px solid var(--err)}
+  html[data-surface="glass"] .wbList .wbItem.isStar{border-left:3px solid var(--star)}
+  html[data-surface="glass"] :is(.wbBtn.primary,.wbEditorRow .sm.pri){
+    color:white;background:linear-gradient(110deg,#1c63d5,#3c4cc2);box-shadow:inset 0 1px 2px #fff9
+  }
+
+  /* 玻璃上的次级入口保持可辨识的边缘，选中状态仍使用原有语义色。 */
+  html[data-surface="glass"] .studyHome .learnLinks{gap:10px;margin:18px 0}
+  html[data-surface="glass"] .notesIndex .noteLecGrid{gap:10px}
+  html[data-surface="glass"] :is(.learnLinks a,.noteLec,.noteExtras a,.wbGo,.wbChip,
+    .wbSeg,.wbLvl,.kpTab:not(.on),.fbtn:not(.on),.setPage :is(.filterPick,.statusPick),
+    .psideTile:not(.solved,.partial,.att,.active),.noteSide .treePages a:not(.on)):not(:disabled){
+    background:var(--glass-skin);border:1px solid var(--glass-edge);color:var(--text2);
+    box-shadow:inset 0 1px 0 var(--glass-edge),0 2px 7px #193f7410
+  }
+  html[data-surface="glass"] :is(.learnLinks a,.noteLec){
+    padding:10px 13px;border-radius:12px;min-height:44px
+  }
+  html[data-surface="glass"] .notesIndex .noteLec b{color:var(--course,var(--primary));font-weight:700}
+  html[data-surface="glass"] .noteSide .treePages a{margin:3px 0;border-radius:9px}
+  html[data-surface="glass"] :is(.treePages a.on,.wbSeg button.on){
+    color:var(--primary);background:var(--primaryWeak);box-shadow:inset 0 1px 0 var(--glass-edge)
+  }
+  html[data-surface="glass"] :is(.noteLec,.noteExtras a,.learnLinks a,.wbGo,.wbChip,
+    .treePages a:not(.on),.fbtn:not(.on),.kpTab:not(.on),.rcItem):is(:hover,:focus-visible){
+    background-color:var(--glass-deep);color:var(--primary);border-color:var(--course,var(--primary));
+    text-decoration:none
+  }
+  html[data-surface="glass"] :is(.learnFields,.wbBar,.exRow,.toolbar,.notesHeroR,
+    .snippetFilters,.noteReadTools) :is(select,input:not([type=checkbox],[type=radio])){
+    background-color:var(--glass-deep);color:var(--text);border-color:var(--border);
+    border-radius:10px;box-shadow:inset 0 1px 2px #1d3d6b0a
+  }
+  html[data-surface="glass"] .notesHeroR{position:relative;z-index:2}
+  html[data-surface="glass"] :is(.wbSeg button,.wbGo,.wbBtn,.wbLvl button,.rcItem){border-radius:9px}
+  html[data-surface="glass"] .setPage .toolbar label.active{
+    color:var(--primary);background:var(--primaryWeak);border-color:var(--primary)
+  }
+  html[data-surface="glass"] :is(.grpHead,.exItem>summary,.ptable th,.exTable th,.psideHead){
+    background:linear-gradient(135deg,var(--glass-sheen),transparent),var(--glass-base)
+  }
+  html[data-surface="glass"] :is(.grpHead,.exItem>summary,.learnChapter>summary,
+    .ptable tbody tr,.submissionRow,.calendarRow):hover{background-color:var(--glass-deep)}
+  html[data-surface="glass"] :is(:where(#app)>.ptable,.learn>.ptable,:where(#exHist)>.exTable){
+    border-collapse:separate;border-spacing:0;overflow:hidden
+  }
+  html[data-surface="glass"] :is(.exBody,.learn pre,.learn textarea,.wbEditor textarea,
+    .codeLab textarea,.codeLab pre,.submissionRow pre){background-color:var(--panel);color:var(--text)}
+  html[data-surface="glass"] .exPool.empty{
+    padding:10px 14px;border-radius:12px;background:var(--glass-base);text-align:left
+  }
+  html[data-surface="glass"] .wbNote{background-color:var(--glass-deep)}
+  html[data-surface="glass"] :is(.learnDiff,.learnTable,#exHist){max-width:100%;overflow-x:auto}
+  @media(max-width:760px){
+    :root[data-surface="glass"]{--glass-blur:blur(10px) saturate(120%);--radius:15px}
+    html[data-surface="glass"] .setPage :is(.setHead,.toolbar){
+      background:var(--glass-skin);padding:12px;border-radius:var(--radius);border:1px solid var(--glass-edge)
+    }
+    html[data-surface="glass"] :is(.wbBar,.wbSeg){gap:6px;flex-wrap:wrap}
+    html[data-surface="glass"] .wbSeg button{min-height:36px}
+    html[data-surface="glass"] :is(.submissionRow,.calendarRow){padding:12px}
+    html[data-surface="glass"] :is(.learnLinks a,.notesIndex .noteLec){padding:9px 10px}
+    html[data-surface="glass"] :is(:where(#app)>.ptable,.learn>.ptable){display:block;overflow-x:auto}
+    /* 考点详情沿用题集的分行方式，保留独立的收藏按钮。 */
+    html[data-surface="glass"] #app>.setHead{padding:14px}
+    html[data-surface="glass"] #app>.setHead .setStats{gap:8px 16px}
+    html[data-surface="glass"] #app>.ptable tbody{display:block}
+    html[data-surface="glass"] #app>.ptable thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+    html[data-surface="glass"] #app>.ptable tbody tr{
+      position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:12px 46px 12px 12px
+    }
+    html[data-surface="glass"] #app>.ptable tr+tr{border-top:1px solid var(--border2)}
+    html[data-surface="glass"] #app>.ptable tbody td{
+      min-width:0;width:auto;max-width:100%;white-space:normal;padding:0;border:0;overflow-wrap:anywhere;font-size:12px
+    }
+    html[data-surface="glass"] #app>.ptable .c-tt{order:-3;flex:1 1 0}
+    html[data-surface="glass"] #app>.ptable .c-tt a{font-size:15px;display:block;padding-block:3px}
+    html[data-surface="glass"] #app>.ptable .c-tt a::after{content:"";position:absolute;inset:0 46px 0 0}
+    html[data-surface="glass"] #app>.ptable .c-sc{order:-2}
+    html[data-surface="glass"] #app>.ptable .wbStarSm{position:absolute;right:2px;top:calc(50% - 22px);width:44px;height:44px;opacity:1;font-size:20px}
+    html[data-surface="glass"] #app>.ptable tbody tr::after{content:"";flex-basis:100%;order:-1}
+    html[data-surface="glass"] #app>.ptable .c-tg{display:flex;flex-wrap:wrap;gap:4px}
+    html[data-surface="glass"] #app>.ptable .tag{margin:0;max-width:100%;white-space:normal}
+    html[data-surface="glass"] .learnDiff{grid-template-columns:minmax(0,1fr)}
+  }
   html[data-surface="glass"] :is(a,button,select,input,textarea,summary):focus-visible{
     outline:2px solid var(--primary);outline-offset:2px
   }
-  @media(max-width:760px){
-    :root[data-surface="glass"]{--glass-blur:blur(10px) saturate(120%);--radius:15px}
-    html[data-surface="glass"] .setPage :is(.setHead,.toolbar){background:none;box-shadow:none}
-  }
-  /* 仅首页的两道弧光随背景缓慢起伏。进入题目或弹出对话框时停止。 */
-  html[data-glass-live] body:has(> #app > .courseHome)::before{
+  /* 浏览页面共享缓慢弧光。题面、答卷、笔记正文与代码实验室保持静止。 */
+  html[data-glass-live] body:has(> #app > :where(.courseHome,.reviewPage,.setPage,.setHead,
+    .exTop,.wbHero,.learn:not(#lSummary)))::before{
     animation:glassTide 18s ease-in-out infinite alternate!important
   }
   html[data-glass-live] body:has(> #modalHost .mask)::before{animation-play-state:paused!important}
@@ -1743,6 +1863,9 @@ html[data-glass-motion="off"] .courseHome .card::after{transition:none!important
   }
 
   html[data-glass-live] :is(.btn:not(.ghost),.heroAction:first-child)[data-gleam]::before{opacity:.24}
+  html[data-glass-live] :is(.card,.hcard,.kpCard,.noteLec,.kpi,.learnLinks a)[data-gleam="wave"]{
+    box-shadow:var(--glass-shadow),inset 0 0 0 2px var(--course,var(--primary))
+  }
   /* 光斑和水纹画在文字下层。不修改控件内容或捕获指针。 */
   html[data-glass-live] [data-gleam]{
     position:relative;isolation:isolate
@@ -1767,7 +1890,15 @@ html[data-glass-motion="off"] .courseHome .card::after{transition:none!important
 
   /* 选中块在导航栏底层伸展，不移动标签或改变焦点。 */
   @media(min-width:1081px){html[data-glass-live] .navlinks{position:relative}}
+  html[data-glass-live] :is(.kpTabs,.wbSeg){position:relative}
   html[data-glass-live] [data-glide]{isolation:isolate}
+  html[data-glass-live] :is(.kpTabs,.wbSeg)[data-glide]::before{border:1px solid var(--primary);box-sizing:border-box}
+  html[data-glass-live] .kpTabs[data-glide]::before{border-radius:999px}
+  html[data-glass-live] .wbSeg[data-glide]::before{border-radius:9px}
+  html[data-glass-live] #app :is(.kpTabs,.wbSeg)[data-glide] button{
+    background:transparent;box-shadow:none;border-color:transparent;transition:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none
+  }
   html[data-glass-live] [data-glide]::before{
     content:"";position:absolute;pointer-events:none;z-index:-1;border-radius:18px;
     left:var(--glide-x);top:var(--glide-y);width:var(--glide-w);height:var(--glide-h);
@@ -3317,7 +3448,7 @@ function kpCardHtml(k){
   const solved = parseInt(k.solved || 0, 10) || 0;
   const total = parseInt(k.total || 0, 10) || 0;
   const wrong = parseInt(k.wrong || 0, 10) || 0;
-  return '<a class="kpCard" href="#/kp/' + escAttr(k.id) + '">'
+  return '<a class="kpCard" href="#/kp/' + escAttr(k.id) + '" data-subject="' + escAttr(k.subject || '') + '">'
     + '<div class="kpCardTop"><span class="kpName">' + esc(k.name) + '</span>'
     +   '<span class="kpPct' + (solved ? '' : ' zero') + '">' + (solved ? p + '%' : '—') + '</span></div>'
     + '<div class="bar"><i style="width:' + p + '%"></i></div>'
@@ -6352,10 +6483,48 @@ document.addEventListener('keydown', e => {
   const root = document.documentElement;
   const screen = matchMedia('screen and (not (prefers-reduced-transparency:reduce)) and (not (prefers-contrast:more)) and (not (forced-colors:active))');
   const motion = matchMedia('(prefers-reduced-motion:no-preference)');
-  const controls = '.navlinks a,.nav .iconbtn,.mobileMenu,.mobileTabs button,.courseHome :is(.card,.hcard,.heroAction),.kpi,.kpTab,button.btn';
-  const tactile = '.navlinks a,.nav .iconbtn,.mobileMenu,.mobileTabs button,.courseHome a,.heroAction,.kpTab,#btnSubmit,#btnRun';
+  const entrances = [
+    '.navlinks a','.nav .iconbtn','.mobileMenu','.mobileTabs button','.courseHome :is(.card,.heroAction)',
+    'a.hcard','a.kpi','a.rcItem','a.kpCard','.kpTab','.fbtn','.grpHead','.wbStat','.wbSeg button',
+    '.wbBtn','.wbGo','.wbChip','.wbLvl button','.wbItemStar','.learnLinks a','.learnChapter>summary',
+    '.exItem>summary','.noteLec','.noteExtras a','.treePages a','.psideTile','.learn a.btn',
+    '.submissionRow summary','.submissionRow a','.calendarRow a','.toolCard a'
+  ].join(',');
+  const controls = entrances + ',button.btn,a.btn';
+  const tactile = entrances + ',#btnSubmit,#btnRun,#lStart';
   const target = e => e.target.closest?.(controls) || null;
   let session, lastPulse = -Infinity;
+
+  // 只对可见区域前后约一行的卡片启用真实背景模糊，题表按章节分层。
+  function watchSurfaces(signal){
+    const app = document.getElementById('app');
+    const cards = '.kpCard,.wbItem,.noteLineCard,.submissionRow,.grpbox,.calendarRow,.exItem,.toolCard,.snippetCard';
+    const visible = window.IntersectionObserver && new IntersectionObserver(entries => {
+      for (const item of entries){
+        if (!signal.aborted && item.target.isConnected)
+          item.target.toggleAttribute('data-frost',item.isIntersecting);
+      }
+    }, {rootMargin:'120px 0px'});
+    function refresh(){
+      visible?.disconnect();
+      updates.disconnect();
+      for (const el of app.querySelectorAll(cards)){
+        if (visible) visible.observe(el);
+        else el.setAttribute('data-frost','');
+      }
+      // 翻页和过滤仅替换这些列表，编辑器内的输入不触发扫描。
+      updates.observe(app,{childList:true});
+      for (const host of app.querySelectorAll('#lRecords,#snippetList,#snippetMain'))
+        updates.observe(host,{childList:true});
+    }
+    const updates = new MutationObserver(refresh);
+    refresh();
+    signal.addEventListener('abort',()=>{
+      updates.disconnect();
+      visible?.disconnect();
+      app.querySelectorAll('[data-frost]').forEach(el=>el.removeAttribute('data-frost'));
+    });
+  }
 
   function sync(){
     session?.abort();
@@ -6364,6 +6533,7 @@ document.addEventListener('keydown', e => {
         !getComputedStyle(root).getPropertyValue('--glass-blur')) return;
     session = new AbortController();
     const signal = session.signal;
+    watchSurfaces(signal);
     const listen = (type, fn) => document.addEventListener(type, fn, {capture:true, passive:true, signal});
 
     // 仅响应真实的触屏点击。原生滚动、键盘、自动切换标签等不会触发振动。
@@ -6399,7 +6569,7 @@ document.addEventListener('keydown', e => {
       lit = el;
       el.style.setProperty('--gx', Math.round(x - box.left) + 'px');
       el.style.setProperty('--gy', Math.round(y - box.top) + 'px');
-      if (wave && !el.dataset.gleam) el.style.setProperty('--wave-end', Math.ceil(Math.hypot(box.width,box.height)+20)+'px');
+      if (wave && !el.dataset.gleam) el.style.setProperty('--wave-end', Math.min(440,Math.ceil(Math.hypot(box.width,box.height)+20))+'px');
       if (!el.dataset.gleam) el.dataset.gleam = wave ? 'wave' : 'light';
     }
     function cancel(){
@@ -6427,6 +6597,7 @@ document.addEventListener('keydown', e => {
       // 以按下点为变形中心，轻触控件边缘也不会因缩小而丢失点击。
       const origin = el.style.getPropertyValue('--gx')+' '+el.style.getPropertyValue('--gy');
       press = {el, id:e.pointerId, origin};
+      if (el.clientWidth > 460) return;
       spring = el.animate?.({scale:['1','.968 .948'], transformOrigin:[origin,origin]}, {duration:95,fill:'forwards',easing:'ease-out'});
     });
     listen('pointerup', e => {
@@ -6435,7 +6606,7 @@ document.addEventListener('keydown', e => {
       press = null;
       cancelAnimationFrame(frame);
       spring?.cancel();
-      spring = el.animate?.({scale:['.968 .948','1.018 1.035','.994 .986','1'],
+      if (el.clientWidth <= 460) spring = el.animate?.({scale:['.968 .948','1.018 1.035','.994 .986','1'],
         transformOrigin:[origin,origin],offset:[0,.42,.71,1]}, {duration:340,easing:'ease-out'});
       fade = setTimeout(() => { spring = null; clearLight(); },550);
     });
@@ -6473,6 +6644,26 @@ document.addEventListener('keydown', e => {
       current = next;
     });
     observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+    // 考点和错题筛选会重绘整组按钮，使用新组中的对应位置做过渡。
+    const app = document.getElementById('app');
+    function filterState(){
+      const bar = app.querySelector('.kpTabs,.wbSeg');
+      if (!bar) return null;
+      const buttons = [...bar.querySelectorAll('button')];
+      return {kind:bar.className,buttons,index:buttons.findIndex(b=>b.classList.contains('on'))};
+    }
+    let filter = filterState();
+    const redraw = new MutationObserver(()=>{
+      // 错题本切换时会短暂替换为加载提示，保留上一项的位置。
+      if (app.firstElementChild?.classList.contains('loading')) return;
+      const next = filterState();
+      if (next && next.kind === filter?.kind && next.index !== filter.index)
+        glide(next.buttons[filter.index],next.buttons[next.index]);
+      filter = next;
+    });
+    redraw.observe(app,{childList:true});
+    signal.addEventListener('abort',()=>redraw.disconnect());
+
     function trackTab(e){
       const tabs = e.target.closest?.('.mobileTabs');
       if (!tabs) return;
